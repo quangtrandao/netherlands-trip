@@ -288,8 +288,73 @@ async function testPanels(b) {
   assert(b.exceptions.length === 0, `no page exceptions in panel pass (${b.exceptions.join(" | ")})`);
 }
 
+async function testMobile(b) {
+  await b.setViewport(390, 844, true, 2);
+  await b.navigate("/");
+  assert(await b.waitFor("document.querySelectorAll('#map .stop').length === 6", 12000), "mobile: map renders 6 markers");
+  await b.sleep(600);
+  assert((await b.evalJs("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")) <= 390, "mobile: no horizontal overflow at 390px");
+  const pillsInside = await b.evalJs("[...document.querySelectorAll('#bar .pill')].every(el => { const r = el.getBoundingClientRect(); return r.left >= -1 && r.right <= 391 && r.width > 0; })");
+  assert(pillsInside, "mobile: every top-bar pill stays inside the 390px viewport");
+  const ctrlRects = await b.evalJs(`JSON.stringify((() => {
+    const r = s => { const el = document.querySelector(s); if (!el) return null; const b = el.getBoundingClientRect(); return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width,height:b.height}; };
+    return {bar:r('#bar'), layers:r('.leaflet-control-layers'), zoom:r('.leaflet-control-zoom'), legend:r('.legend')};
+  })())`);
+  const cr = JSON.parse(ctrlRects);
+  assert(cr.layers && cr.layers.top >= cr.bar.bottom + 2, `mobile: layer control sits below the top bar (bar bottom ${Math.round(cr.bar.bottom)}, layers top ${Math.round(cr.layers?.top)})`);
+  assert(cr.zoom && cr.zoom.top >= cr.bar.bottom, "mobile: zoom control does not overlap the top bar");
+  assert(cr.legend && cr.legend.bottom <= 844 && cr.legend.left >= 0, "mobile: legend stays inside the viewport");
+
+  const tap = await b.evalJs(`JSON.stringify((() => {
+    const r = s => { const el = document.querySelector(s); if (!el) return null; const b = el.getBoundingClientRect(); return {w:b.width,h:b.height}; };
+    return {view:r('#view-itin'), total:r('#total-pill'), close:r('#panel-close'), legend:r('#legend-box .legend-toggle')};
+  })())`);
+  const tr = JSON.parse(tap);
+  assert(tr.view && tr.view.h >= 40, `mobile: Itinerary button is at least 40px tall (got ${tr.view?.h})`);
+  assert(tr.total && tr.total.h >= 40, `mobile: budget pill is at least 40px tall (got ${tr.total?.h})`);
+  assert(tr.close && tr.close.w >= 40 && tr.close.h >= 40, `mobile: panel close button is at least 40px square (got ${tr.close?.w}x${tr.close?.h})`);
+  assert(tr.legend && tr.legend.h >= 36, `mobile: legend toggle is tappable (got ${tr.legend?.h}px tall)`);
+
+  // Legend toggle
+  await b.click("#legend-box .legend-toggle");
+  assert(await b.waitFor("document.getElementById('legend-box').classList.contains('open') && getComputedStyle(document.getElementById('legend-body')).display !== 'none'", 2000), "mobile: legend expands from its toggle");
+  const legendOpen = await b.evalJs("(() => { const r = document.querySelector('#legend-box').getBoundingClientRect(); return r.left >= 0 && r.right <= 390 && r.top >= 0; })()");
+  assert(legendOpen, "mobile: expanded legend stays inside the viewport");
+  await b.click("#legend-box .legend-toggle");
+  assert(await b.waitFor("getComputedStyle(document.getElementById('legend-body')).display === 'none'", 2000), "mobile: legend collapses again");
+
+  // Bottom-sheet itinerary
+  await b.click("#view-itin");
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open')", 3000), "mobile: itinerary panel opens");
+  await b.sleep(450);
+  const sheet = JSON.parse(await b.evalJs("JSON.stringify((() => { const r = document.getElementById('panel').getBoundingClientRect(); return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}; })())"));
+  assert(sheet.top > 140, `mobile: panel opens as a bottom sheet (top ${Math.round(sheet.top)})`);
+  assert(844 - sheet.bottom <= 10 && sheet.left >= 0 && sheet.right <= 390, `mobile: bottom sheet sits inside the viewport (bottom ${Math.round(sheet.bottom)}, right ${Math.round(sheet.right)})`);
+  const closeInView = await b.evalJs("(() => { const r = document.getElementById('panel-close').getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.right <= 390 && r.bottom <= 844; })()");
+  assert(closeInView, "mobile: panel close button is inside the viewport");
+  assert((await b.evalJs("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")) <= 390, "mobile: no horizontal overflow with the panel open");
+  assert((await b.evalJs("document.querySelectorAll('#panel-body .day-card').length")) === 10, "mobile: itinerary still lists 10 days");
+  await b.click("#panel-close");
+  assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "mobile: close button dismisses the bottom sheet");
+  await b.sleep(400);
+
+  // Leiden popup & carousel on a phone
+  assert(await openMarker(b, ".mk-leiden", "leiden"), "mobile: Leiden marker opens its card");
+  await b.sleep(700);
+  assert((await b.evalJs("document.body.classList.contains('popup-open') && getComputedStyle(document.querySelector('.leaflet-control-zoom')).visibility === 'hidden'")) === true, "mobile: map controls hide while a popup is open");
+  const pop = JSON.parse(await b.evalJs("JSON.stringify((() => { const el = document.querySelector('.leaflet-popup .pop[data-place=\"leiden\"]'); const p = el.closest('.leaflet-popup').getBoundingClientRect(); const c = el.querySelector('.trk'); return {left:p.left,right:p.right,top:p.top,bottom:p.bottom,trkOverflow:c.scrollWidth - c.clientWidth, ct:el.querySelector('.ct')?.textContent}; })())"));
+  assert(pop.left >= -1 && pop.right <= 391, `mobile: Leiden popup fits the viewport (${Math.round(pop.left)}..${Math.round(pop.right)})`);
+  assert(pop.ct === "1/4", "mobile: Leiden carousel starts at 1/4");
+  await b.click(".leaflet-popup .pop[data-place=\"leiden\"] .nx");
+  assert(await b.waitFor("document.querySelector('.leaflet-popup .pop[data-place=\"leiden\"] .ct')?.textContent === '2/4'", 3000), "mobile: carousel next arrow works on touch layout");
+  const nv = JSON.parse(await b.evalJs("JSON.stringify((() => { const b = document.querySelector('.leaflet-popup .pop[data-place=\"leiden\"] .nx').getBoundingClientRect(); return {w:b.width,h:b.height}; })())"));
+  assert(nv.w >= 34 && nv.h >= 34, `mobile: carousel arrow is a usable tap target (${nv.w}x${nv.h})`);
+  assert(b.exceptions.length === 0, `mobile: no page exceptions (${b.exceptions.join(" | ")})`);
+}
+
 await withBrowser(testMap);
 await withBrowser(testPanels);
+await withBrowser(testMobile, { width: 390, height: 844 });
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
 if (failed.length) process.exit(1);

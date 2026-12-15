@@ -196,9 +196,9 @@ button{font:inherit}
  .brand-pill{flex:1 1 100%;min-height:44px;padding:8px 12px}
  #title{font-size:16px}
  .bar-sub{font-size:10.5px;white-space:normal}
- .view-switch{flex:1 1 auto;min-height:44px}
- .view-btn{flex:1;padding:9px 10px;min-height:36px}
- .total-pill{min-height:44px;padding:8px 11px}
+ .view-switch{flex:1 1 auto;min-height:48px}
+ .view-btn{flex:1;padding:10px 10px;min-height:40px}
+ .total-pill{min-height:48px;padding:8px 11px}
  .total-pill .tp-kicker{display:none}
  .total-pill strong{font-size:17px}
  .leaflet-top.leaflet-left{top:auto;bottom:78px;left:8px}
@@ -207,14 +207,20 @@ button{font:inherit}
  #panel.open{transform:translateY(0)}
  .panel-head{padding:15px 18px 12px}
  .panel-head h2{font-size:23px}
+ #panel-close{width:44px;height:44px;font-size:24px}
  #panel-body{padding:14px 16px 24px}
- .legend{max-width:calc(100vw - 24px)}
- .legend-toggle{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--ink);font:600 12px var(--font-ui);padding:2px 0;cursor:pointer}
+ .legend{max-width:calc(100vw - 24px);padding:5px 12px}
+ .legend-toggle{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--ink);font:600 12px var(--font-ui);padding:8px 2px;min-height:44px;cursor:pointer}
+ .car .nv{width:38px;height:38px;font-size:20px}
  .legend-body{display:none}
  .legend.open .legend-body{display:block;margin-top:8px}
  .legend-title{display:none}
  .leaflet-popup-content{width:min(300px,calc(100vw - 42px))!important}
  .pop{width:min(300px,calc(100vw - 42px))}
+ body.popup-open .leaflet-top.leaflet-left,
+ body.popup-open .leaflet-top.leaflet-right,
+ body.popup-open .leaflet-bottom.leaflet-left{opacity:0;visibility:hidden;pointer-events:none}
+ .leaflet-top.leaflet-left,.leaflet-top.leaflet-right,.leaflet-bottom.leaflet-left{transition:opacity .15s ease,visibility .15s ease}
 }
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
@@ -693,9 +699,13 @@ function mountMap() {
       keyboard: true, title: p.name, alt: p.name,
     }).addTo(map);
     mk.bindPopup(() => placeCard(p), { maxWidth: 340, minWidth: 300, autoPan: true, autoPanPaddingTopLeft: [20, barHeight() + 24], autoPanPaddingBottomRight: [20, 24] });
-    mk.bindTooltip(p.name, { permanent: true, direction: "right", offset: [sz / 2 + 4, 0], className: "lbl" + (big ? " lbl-home" : "") });
+    const labelDir = p.id === "schiphol" ? "bottom" : "right";
+    const labelOffset = p.id === "schiphol" ? [0, 10] : [sz / 2 + 4, 0];
+    mk.bindTooltip(p.name, { permanent: true, direction: labelDir, offset: labelOffset, className: "lbl" + (big ? " lbl-home" : "") });
     markers.set(p.id, mk);
   }
+  map.on("popupopen", () => document.body.classList.add("popup-open"));
+  map.on("popupclose", () => document.body.classList.remove("popup-open"));
 
   for (const p of TRIP.places) {
     if (p.id === "the-hague" || !p.transport) continue;
