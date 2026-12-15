@@ -215,7 +215,81 @@ async function testMap(b) {
   assert(b.exceptions.length === 0, `no page exceptions in map pass (${b.exceptions.join(" | ")})`);
 }
 
+async function testPanels(b) {
+  await b.navigate("/");
+  assert(await b.waitFor("document.querySelectorAll('#map .stop').length === 6", 12000), "panels: map ready");
+
+  // Itinerary
+  assert(await b.click("#view-itin"), "itinerary: Itinerary button exists");
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open') && document.getElementById('panel').getAttribute('aria-hidden') === 'false'", 3000), "itinerary: panel opens with aria-hidden=false");
+  assert((await b.evalJs("document.getElementById('panel-title')?.textContent")) === "Itinerary", "itinerary: panel heading is Itinerary");
+  assert((await b.evalJs("document.querySelectorAll('#panel-body .day-card').length")) === 10, "itinerary: ten day cards render");
+  const day1 = await b.evalJs("document.querySelector('#panel-body .day-card[data-day=\"1\"]')?.textContent || ''");
+  assert(day1.includes("Day 1") && day1.includes("Mon 6 Sep") && day1.includes("Schiphol"), "itinerary: Day 1 shows date and Schiphol arrival");
+  const day8card = await b.evalJs("document.querySelector('#panel-body .day-card[data-day=\"8\"]')?.textContent || ''");
+  assert(day8card.includes("Leiden") && day8card.includes("free") && day8card.includes("Hortus"), "itinerary: Day 8 shows Leiden half-day and free afternoon");
+  assert((await b.evalJs("document.getElementById('view-itin').getAttribute('aria-pressed')")) === "true" && (await b.evalJs("document.getElementById('view-budget').getAttribute('aria-pressed')")) === "false", "itinerary: view buttons reflect active state");
+
+  // Budget
+  assert(await b.click("#view-budget"), "budget: Budget button exists");
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open') && document.getElementById('panel-title').textContent === 'Budget'", 3000), "budget: panel switches to Budget");
+  assert((await b.evalJs("document.querySelector('#panel-body .budget-total')?.textContent")) === "$1,081", "budget: hero total is $1,081");
+  const catAmounts = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-cat .amt')].map(e => e.textContent)");
+  assert(JSON.stringify(catAmounts) === JSON.stringify(["$270", "$420", "$163", "$130"]), `budget: category totals are $270, $420, $163, $130 (got ${catAmounts.join(",")})`);
+  const budgetText = await b.evalJs("document.getElementById('panel-body').textContent");
+  assert(budgetText.includes("not prepaid") && /international flights/i.test(budgetText) && budgetText.includes("Contingency"), "budget: explains not prepaid, excluded flights and contingency");
+  const dayTotals = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-day-table tbody tr.day-total-row td:last-child')].map(e => Number(e.textContent.replace(/[^0-9]/g, '')))");
+  assert(dayTotals.length === 10 && dayTotals.reduce((a, n) => a + n, 0) === 1081, `budget: 10 day rows sum to $1,081 (got ${dayTotals.length} rows, sum ${dayTotals.reduce((a, n) => a + n, 0)})`);
+  assert((await b.evalJs("document.querySelector('#panel-body .credits')?.querySelectorAll('li').length")) === 23, "budget: credits list has all 23 photos");
+
+  // Itinerary again, Show on map on Day 8
+  await b.click("#view-itin");
+  assert(await b.waitFor("document.querySelectorAll('#panel-body .day-card').length === 10", 3000), "itinerary: reopening shows exactly ten cards (no duplicates)");
+  await b.click('#panel-body .day-btn[data-day="8"]');
+  assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "show on map: closes the panel");
+  assert(await b.waitFor("!!document.querySelector('.leaflet-popup .pop[data-place=\"leiden\"]')", 5000), "show on map: opens Leiden's popup");
+  assert((await b.evalJs("document.querySelector('.mk-leiden')?.classList.contains('hl')")) === true, "show on map: highlights Leiden's marker");
+
+  // See Day 8 from the Leiden popup
+  await b.click('.leaflet-popup .pop[data-place="leiden"] .see-day');
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open') && document.getElementById('panel-title').textContent === 'Itinerary'", 3000), "see day: popup button opens the itinerary panel");
+  assert(await b.waitFor("!!document.querySelector('#panel-body .day-card[data-day=\"8\"]')", 3000), "see day: Day 8 card is present");
+  assert((await b.evalJs("document.querySelector('#panel-body .day-card[data-day=\"8\"]')?.classList.contains('flash')")) === true, "see day: Day 8 card is highlighted");
+
+  // Repeated toggling and uniqueness
+  for (const sel of ["#view-budget", "#view-itin", "#total-pill", "#view-budget", "#view-itin"]) { await b.click(sel); await b.sleep(150); }
+  const idsUnique = await b.evalJs("(() => { const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return ids.length === new Set(ids).size; })()");
+  assert(idsUnique, "panels: repeated opening never duplicates element ids");
+  assert((await b.evalJs("document.querySelectorAll('#panel-body .day-card').length")) === 10, "panels: repeated opening keeps ten day cards");
+  await b.evalJs("document.activeElement?.blur()");
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+  await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+  assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "panels: Escape closes the panel");
+  assert((await b.evalJs("document.getElementById('view-itin').getAttribute('aria-pressed')")) === "false", "panels: closing resets aria-pressed");
+  await b.click("#view-budget");
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open')", 3000), "panels: panel reopens after Escape");
+  await b.click("#panel-close");
+  assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "panels: close button closes the panel");
+
+  await b.navigate("/");
+  assert(await b.waitFor("document.querySelectorAll('#map .stop').length === 6", 8000), "cdn guard: normal map still boots before blocked test");
+
+  // Leaflet CDN blocked: panels survive, map shows a readable fallback
+  await b.blockUrls(["*cdnjs.cloudflare.com*"]);
+  await b.navigate("/");
+  assert(await b.waitFor("document.getElementById('map').classList.contains('map-fallback')", 5000), "cdn guard: blocked Leaflet shows the map fallback");
+  const fb = await b.evalJs("document.getElementById('map').textContent");
+  assert(fb.includes("map couldn't load") && fb.includes("$1,081") && fb.includes("still available"), "cdn guard: fallback explains the map problem and points to the budget");
+  assert(await b.click("#view-budget"), "cdn guard: Budget button works without Leaflet");
+  assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '$1,081'", 3000), "cdn guard: budget panel still renders $1,081 without Leaflet");
+  await b.click("#view-itin");
+  assert(await b.waitFor("document.querySelectorAll('#panel-body .day-card').length === 10", 3000), "cdn guard: itinerary panel still renders 10 days without Leaflet");
+  await b.unblockUrls();
+  assert(b.exceptions.length === 0, `no page exceptions in panel pass (${b.exceptions.join(" | ")})`);
+}
+
 await withBrowser(testMap);
+await withBrowser(testPanels);
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
 if (failed.length) process.exit(1);

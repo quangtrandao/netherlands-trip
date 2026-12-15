@@ -178,6 +178,9 @@ button{font:inherit}
 .budget-day-table td:last-child,.budget-day-table th:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .budget-day-table tr:last-child td{border-bottom:0}
 .budget-day-table tr.total-row td{font-weight:700;background:#fbf4ec}
+.budget-day-table .ddate{display:block;font-size:9.5px;color:var(--muted);font-weight:400;margin-top:1px}
+.budget-note{font-size:11px;color:var(--muted);line-height:1.5;margin:6px 0 10px}
+.panel-head h2:focus{outline:none}
 .budget-notes{margin:12px 0 0;padding-left:17px;font-size:11.5px;line-height:1.5;color:var(--muted)}
 .budget-notes li{margin-bottom:6px}
 .excl{background:#fbf7f1;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
@@ -561,6 +564,7 @@ const RAIL_BY_ID = { schiphol: "The Hague>Schiphol", amsterdam: "The Hague>Amste
 const PLACE_BY_ID = Object.fromEntries(TRIP.places.map((p) => [p.id, p]));
 const markers = new Map();
 let map = null;
+let panelView = null;
 
 function primaryDay(p) { return p.kind === "base" ? 4 : p.days[0]; }
 function barHeight() { return (document.getElementById("bar")?.offsetHeight || 62); }
@@ -637,6 +641,11 @@ function placeCard(p) {
     : "";
   d.innerHTML = `${carHTML(p.photos, p.name)}<div class="pop-body"><div class="pop-badges"><span class="badge ${p.kind}">${BADGES[p.kind]}</span><span class="badge credit">Budgeted (estimate)</span></div><h3>${esc(p.name)}</h3><p class="region">${esc(p.region)} · ${context}</p><p class="summary">${esc(p.summary)}</p>${stay}<div class="pop-sec"><h4>What you'll do</h4><ul>${p.whatYouDo.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>${gettingThere}<div class="pop-sec"><h4>Meals</h4><p>${esc(p.meals)}</p></div><div class="pop-sec"><h4>Budgeted (estimate)</h4><ul>${p.budgeted.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><div class="budget-strip"><span class="bs-label">Stop costs<small>${esc(STOP_COST_KIND[p.kind])}</small></span><strong>${usd(p.budgetUsd)}</strong></div>${tips}<button type="button" class="see-day" data-day="${dayN}">See Day ${dayN} →</button></div>`;
   wireCar(d, p.photos || []);
+  const see = d.querySelector(".see-day");
+  if (see) see.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (typeof window.__openDay === "function") window.__openDay(dayN);
+  });
   return d;
 }
 
@@ -719,6 +728,97 @@ function focusPlace(id, open = true) {
   if (open) mk.openPopup();
 }
 
+function renderItinerary() {
+  const cards = TRIP.days.map((d) => {
+    const place = PLACE_BY_ID[d.placeId];
+    const blocks = d.blocks.map((b) => `<li><span class="when">${esc(b.when)}</span><span>${esc(b.text)}</span></li>`).join("");
+    return `<article class="day-card" data-day="${d.n}" id="day-${d.n}" aria-labelledby="day-${d.n}-title"><div class="day-top"><span class="day-num">Day ${d.n}</span><span class="day-date">${esc(d.date)}</span></div><h3 id="day-${d.n}-title">${esc(d.title)}</h3><ul class="day-blocks">${blocks}</ul><div class="day-notes"><div><b>Meals:</b> ${esc(d.mealsNote)}</div><div><b>Transport:</b> ${esc(d.transportNote)}</div></div><div class="day-foot"><div class="day-cost"><small>Day total · incl. contingency share</small>${usd(d.budgetUsd)}</div><button type="button" class="day-btn" data-day="${d.n}" aria-label="Show ${esc(place.name)} on the map for Day ${d.n}">Show on map →</button></div></article>`;
+  }).join("");
+  return `<p class="panel-lead">All nine nights are in The Hague. Classes run Tue 7 – Fri 10 Sep at ISS; excursions go by train. Each day total includes its share of the 10% contingency.</p>${cards}`;
+}
+
+function renderBudget() {
+  const b = TRIP.budget;
+  const maxCat = Math.max(...b.categories.map((c) => c.totalUsd), 1);
+  const cats = b.categories.map((c, i) => {
+    const pct = Math.max(6, Math.round((c.totalUsd / maxCat) * 100));
+    const items = c.items.map((it) => `<li><div><span class="it-label">${esc(it.label)}</span><span class="it-detail">${esc(it.detail)}</span></div><span class="it-amt">${usd(it.amountUsd)}</span></li>`).join("");
+    return `<details class="budget-cat" data-cat="${esc(c.key)}"${i === 0 ? " open" : ""}><summary><span class="cat-top"><span>${esc(c.label)}</span><span class="amt">${usd(c.totalUsd)}</span></span><span class="bar"><i style="width:${pct}%"></i></span></summary><ul class="budget-items">${items}</ul></details>`;
+  }).join("");
+  const dayRows = TRIP.days.map((d) => `<tr class="day-total-row"><td>Day ${d.n}<span class="ddate">${esc(d.date)}</span></td><td>${esc(PLACE_BY_ID[d.placeId].name)}</td><td>${usd(d.budgetUsd)}</td></tr>`).join("");
+  const exclusions = b.exclusions.map((x) => `<li>${esc(x)}</li>`).join("");
+  const notes = b.notes.map((x) => `<li>${esc(x)}</li>`).join("");
+  const credits = TRIP.credits.map((c) => `<li><a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener">${esc(c.title)}</a><br>${esc(c.author)} · ${esc(c.license)}</li>`).join("");
+  return `<div class="budget-hero"><div class="k">Total ground budget · per student</div><div class="budget-total">${usd(b.totalUsd)}</div><p>Ten days, nine nights in The Hague, all meals, trains and tickets plus a 10% cushion. Budgeted (estimate) — not prepaid. International flights are not included.</p></div><div class="budget-mini"><div class="mini-card"><span>Ground costs</span><strong>${usd(b.subtotalUsd)}</strong></div><div class="mini-card"><span>Contingency (10%)</span><strong>${usd(b.contingencyUsd)}</strong></div></div><div class="section-title">Where the money goes</div>${cats}<div class="section-title">Day by day</div><table class="budget-day-table"><thead><tr><th>Day</th><th>Where</th><th>Total</th></tr></thead><tbody>${dayRows}</tbody><tfoot><tr class="total-row"><td colspan="2">Total per student</td><td>${usd(b.totalUsd)}</td></tr></tfoot></table><p class="budget-note">Each day includes its share of the ${usd(b.contingencyUsd)} contingency.</p><div class="excl"><h4>Not in the total</h4><ul>${exclusions}</ul></div><div class="section-title">Good to know</div><ul class="budget-notes">${notes}</ul><p class="budget-note"><b>FX:</b> 1 EUR = ${TRIP.fx.EUR} USD · ${esc(TRIP.fx.asOf)} (${esc(TRIP.fx.note)}). Train fares are NS second-class 'from' prices.</p><details class="credits"><summary>Photo credits (${TRIP.credits.length})</summary><ul>${credits}</ul></details>`;
+}
+
+function openPanel(view, opts = {}) {
+  if (view !== "itinerary" && view !== "budget") return;
+  const panel = document.getElementById("panel");
+  const body = document.getElementById("panel-body");
+  if (!panel || !body) return;
+  panelView = view;
+  document.getElementById("panel-kicker").textContent = view === "itinerary" ? "6–15 Sep 2027 · 10 days" : "Per student · USD";
+  document.getElementById("panel-title").textContent = view === "itinerary" ? "Itinerary" : "Budget";
+  body.innerHTML = view === "itinerary" ? renderItinerary() : renderBudget();
+  panel.classList.add("open");
+  panel.setAttribute("aria-hidden", "false");
+  document.getElementById("view-itin").setAttribute("aria-pressed", String(view === "itinerary"));
+  document.getElementById("view-budget").setAttribute("aria-pressed", String(view === "budget"));
+  body.querySelectorAll(".day-btn").forEach((btn) => btn.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const n = Number(btn.dataset.day);
+    const day = TRIP.days.find((d) => d.n === n);
+    closePanel();
+    if (day) focusPlace(day.placeId, true);
+  }));
+  body.scrollTop = 0;
+  if (opts.scrollDay) {
+    const card = body.querySelector(`.day-card[data-day="${opts.scrollDay}"]`);
+    if (card) {
+      body.scrollTop = Math.max(0, card.offsetTop - body.offsetTop - 12);
+      card.classList.add("flash");
+      setTimeout(() => card.classList.remove("flash"), 1800);
+    }
+  }
+  const heading = document.getElementById("panel-title");
+  heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
+}
+
+function closePanel() {
+  const panel = document.getElementById("panel");
+  if (!panel || !panel.classList.contains("open")) return;
+  panel.classList.remove("open");
+  panel.setAttribute("aria-hidden", "true");
+  document.getElementById("view-itin").setAttribute("aria-pressed", "false");
+  document.getElementById("view-budget").setAttribute("aria-pressed", "false");
+  const focusId = panelView === "budget" ? "view-budget" : "view-itin";
+  panelView = null;
+  document.getElementById(focusId)?.focus({ preventScroll: true });
+}
+
+function initPanels() {
+  const panel = document.getElementById("panel");
+  const itin = document.getElementById("view-itin");
+  const budget = document.getElementById("view-budget");
+  const toggle = (view) => {
+    if (panelView === view && panel.classList.contains("open")) closePanel();
+    else openPanel(view);
+  };
+  itin.addEventListener("click", () => toggle("itinerary"));
+  budget.addEventListener("click", () => toggle("budget"));
+  document.getElementById("total-pill").addEventListener("click", () => {
+    if (panelView === "budget" && panel.classList.contains("open")) return;
+    openPanel("budget");
+  });
+  document.getElementById("panel-close").addEventListener("click", closePanel);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && panel.classList.contains("open")) closePanel();
+  });
+  window.__openDay = (n) => openPanel("itinerary", { scrollDay: Number(n) });
+}
+
 function showMapFallback() {
   const m = document.getElementById("map");
   if (!m) return;
@@ -737,14 +837,7 @@ function boot() {
   syncBar();
   window.addEventListener("resize", syncBar);
   if (window.ResizeObserver) new ResizeObserver(syncBar).observe(document.getElementById("bar"));
-
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest && e.target.closest(".see-day");
-    if (btn && typeof window.__openDay === "function") {
-      e.preventDefault();
-      window.__openDay(Number(btn.dataset.day));
-    }
-  });
+  initPanels();
 
   if (!window.L) { showMapFallback(); return; }
   try { mountMap(); } catch (err) { console.error(err); showMapFallback(); }
