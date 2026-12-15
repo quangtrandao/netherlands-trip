@@ -15,16 +15,16 @@
 - Dates: Mon 6 Sep – Wed 15 Sep 2027; 10 days, 9 nights; all nights in The Hague at $30/student/night.
 - Classes: ISS, Kortenaer­kade 12, on Tue 7 – Fri 10 Sep. Excursions: Amsterdam Day 6, Rotterdam Day 7, Leiden half-day Day 8 (free afternoon/evening in The Hague), Utrecht Day 9. Airport days: Day 1 and Day 10.
 - English only; no journey toggle, no Vietnamese, no family trip content.
-- Budget in USD per student, FX `1 EUR = 1.0754 USD` dated 14/12/2026. Category totals: accommodation $270, meals $420, transport $163, activities $115, subtotal $968, contingency $97, **total $1,065**. Per-day budgets: `[92,85,85,96,85,183,129,114,137,59]`.
+- Budget in USD per student, FX `1 EUR = 1.0754 USD` dated 14/12/2026. Category totals: accommodation $270, meals $420, transport $163, activities $130, subtotal $983, contingency $98, **total $1,081**. Per-day budgets: `[92,85,85,110,85,183,128,114,140,59]`. (Task 1 research raised The Hague activities to $23 using the standard Mauritshuis €21 ticket and Utrecht activities to $17 using the €15.50 Dom Tower guided tour; the €4 Mauritshuis rate is EU-residents-only and is only an optional tip.)
 - Wording: use "Budgeted (estimate)" / "In the estimate"; never a bare "Included" implying prepayment. International flights, visa, insurance, personal shopping and optional extras are excluded.
 - No named hostel or neighbourhood; anchor local guidance on ISS and Den Haag Centraal/HS. Accommodation is "not yet booked".
 - Photos: local files only in `src/img/`, Wikimedia Commons, freely licensed, every file credited with author, licence, source URL. No `http(s)` URLs in `photos`.
 - Colors: NS Intercity `#d6336c`, Airport train `#7048e8`, Dutch orange accent `#e8590c`. Base map: CARTO Voyager default, plus CARTO Positron and OSM.
-- Do not hard-code the $1,065 total in the validator or renderer; derive all totals from line items. Research/source prices may be updated in `TRIP` and every displayed total must follow.
+- Do not hard-code the $1,081 total in the validator or renderer; derive all totals from line items. Research/source prices may be updated in `TRIP` and every displayed total must follow.
 
 ## Review Focus
 
-1. **Edited budget line leaves stale totals:** changing any `amountUsd` or per-day value must either update every derived total or make `scripts/check.mjs` fail; no hard-coded "$1,065" in renderer markup.
+1. **Edited budget line leaves stale totals:** changing any `amountUsd` or per-day value must either update every derived total or make `scripts/check.mjs` fail; no hard-coded "$1,081" in renderer markup.
 2. **Photo failure or missing credit:** a missing/empty/corrupt image file or credit must fail validation; in the browser a failed carousel image must degrade to "No picture yet" without breaking carousel arrows.
 3. **Repeated/rapid panel and marker interaction:** opening Itinerary and Budget alternately, clicking "Show on map" repeatedly, or pressing Escape must leave exactly one panel state, no duplicate cards or listeners, and a focused marker popup.
 4. **Mobile/touch layout:** at 390×844 the top bar must not cover Leaflet zoom/layer controls, the panel must open as a reachable bottom sheet, carousels must still arrow/drag, and the page must have no horizontal overflow.
@@ -89,23 +89,23 @@ Create `scripts/check.mjs` (plain Node, no deps) that reads `src/index.html`, ex
 - `days.length === 10`, `days[n-1].n === n`, `TRIP.nights === 9`, every day's `placeId` is valid;
 - photos: every place has 2+ photos, each resolves to an existing file under `src/img/`, starts with JPEG magic bytes, size > 20 KB, and has a matching `credits[]` entry (file, title, author, licence, sourceUrl); reject any `http(s)` photo URL;
 - every rail key exists with at least 2 coordinate pairs; every transport mode is in `MODES` and family in `FAMILIES`;
-- print `PASS ... total $1065` when valid; exit code 1 with one line per problem otherwise.
+- print `PASS ... total $1081` when valid; exit code 1 with one line per problem otherwise.
 
 Run: `node scripts/check.mjs`. Expected: FAIL because data block/TRIP is missing.
 
 - [ ] **Step 2: Add the data block**
 
 Create `src/index.html` with the data block (temporary minimal body). Populate `TRIP` with:
-- All six places with researched summaries, `whatYouDo` (3–5 bullets), `meals`, `budgeted[]`, `tips[]`, 3+ photos, coordinates, kind, days, and `budgetUsd`: the-hague 35, amsterdam 94, rotterdam 45, leiden 27, utrecht 53, schiphol 24 (transport + tickets; sum $278 = transport $163 + activities $115).
+- All six places with researched summaries, `whatYouDo` (3–5 bullets), `meals`, `budgeted[]`, `tips[]`, 3+ photos, coordinates, kind, days, and `budgetUsd`: the-hague 48, amsterdam 94, rotterdam 45, leiden 27, utrecht 55, schiphol 24 (transport + tickets; sum $293 = transport $163 + activities $130).
 - Transport objects: The Hague `null`; Amsterdam `{mode:"Intercity train", label:"NS Intercity to Amsterdam Centraal", minutes:55, roundTripUsd:43, note:"$33 return train + $10 local transit"}`; Rotterdam `{mode:"Intercity train", label:"NS Intercity to Rotterdam Centraal", minutes:25, roundTripUsd:22, note:"$13 return train from Den Haag HS + $9 local transit"}`; Leiden `{mode:"Intercity train", label:"NS Intercity to Leiden Centraal", minutes:13, roundTripUsd:11, note:"$11 return train from Den Haag HS; town is walkable"}`; Utrecht `{mode:"Intercity train", label:"NS Intercity to Utrecht Centraal", minutes:41, roundTripUsd:38, note:"$32 return train + $6 local transit"}`; Schiphol `{mode:"Airport train", label:"NS train to Amsterdam Airport Schiphol", minutes:36, roundTripUsd:24, note:"2 × €11.10 = $24 return"}`.
-- Ten `days[]` with the spec's day-by-day shape, practical time blocks, `mealsNote`, `transportNote`, and `budgetUsd` `[92,85,85,96,85,183,129,114,137,59]`. Day 1 placeId `the-hague` (arrival via Schiphol noted in blocks), Day 6 `amsterdam`, Day 7 `rotterdam`, Day 8 `leiden` (afternoon/evening free in The Hague in blocks), Day 9 `utrecht`, Day 10 `schiphol`.
+- Ten `days[]` with the spec's day-by-day shape, practical time blocks, `mealsNote`, `transportNote`, and `budgetUsd` `[92,85,85,110,85,183,128,114,140,59]`. Day 1 placeId `the-hague` (arrival via Schiphol noted in blocks), Day 6 `amsterdam`, Day 7 `rotterdam`, Day 8 `leiden` (afternoon/evening free in The Hague in blocks), Day 9 `utrecht`, Day 10 `schiphol`.
 - `rail` approximate station-chain polylines for all five keys. Use realistic coordinates from the stations (Den Haag Centraal/HS, Leiden Centraal, Schiphol, Amsterdam Centraal, Rotterdam Centraal, Utrecht Centraal) with 4–8 intermediate points on the plausible rail corridor.
-- `budget.categories` with items summing exactly to: accommodation 270 (one item: 9 nights × $30, not yet booked); meals 420 (four items, 10 days each: breakfast 70, lunch 120, dinner 190, snacks/water 40); transport 163 (airport return 24, Hague local 25, Amsterdam 43, Rotterdam 22, Leiden 11, Utrecht 38); activities 115 (The Hague 10, Amsterdam 51, Rotterdam 23, Leiden 16, Utrecht 15). `subtotalUsd` 968, `contingencyUsd` 97, `totalUsd` 1065, plus `exclusions[]` and `notes[]` explaining "budgeted, not prepaid", flights excluded, optional extras outside total, and 2027 "check before you go".
+- `budget.categories` with items summing exactly to: accommodation 270 (one item: 9 nights × $30, not yet booked); meals 420 (four items, 10 days each: breakfast 70, lunch 120, dinner 190, snacks/water 40); transport 163 (airport return 24, Hague local 25, Amsterdam 43, Rotterdam 22, Leiden 11, Utrecht 38); activities 130 (The Hague 23, Amsterdam 51, Rotterdam 23, Leiden 16, Utrecht 17). `subtotalUsd` 983, `contingencyUsd` 98, `totalUsd` 1081, plus `exclusions[]` and `notes[]` explaining "budgeted, not prepaid", flights excluded, optional extras outside total, and 2027 "check before you go".
 - `credits[]` matching all images from Task 1.
 
 - [ ] **Step 3: Run validator**
 
-Run: `node scripts/check.mjs`. Expected: PASS, total `$1065`. Fix data until it passes.
+Run: `node scripts/check.mjs`. Expected: PASS, total `$1081`. Fix data until it passes.
 
 - [ ] **Step 4: Commit**
 
@@ -181,11 +181,11 @@ git commit -m "feat: render Netherlands map, rail routes and destination cards"
 
 Add assertions:
 - Click `#view-itin` → `#panel` has class `open`, `aria-hidden="false"`, exactly 10 `.day-card` elements, first contains "Day 1" and "Mon 6 Sep", Day 8 contains "Leiden" and "free";
-- Click `#view-budget` → panel shows `.budget-total` text `$1,065`; category totals text matches `$270`, `$420`, `$163`, `$115`, `$97`; 10 budget day rows whose values sum to 1065; panel contains "not prepaid", "Flights", "Contingency";
+- Click `#view-budget` → panel shows `.budget-total` text `$1,081`; category totals text matches `$270`, `$420`, `$163`, `$115`, `$97`; 10 budget day rows whose values sum to 1065; panel contains "not prepaid", "Flights", "Contingency";
 - Clicking `.day-btn[data-day="8"]` (Show on map) closes the panel, opens Leiden's marker popup, and `#panel-body` is not duplicated; clicking `#view-itin` again still has exactly 10 cards;
 - `window.__openDay(8)` from Leiden popup opens Itinerary with Day 8 highlighted;
 - Escape closes the panel; clicking `#panel-close` closes it; panel can be toggled from both buttons repeatedly without duplicated IDs;
-- Block the Leaflet CDN using CDP `Network.setBlockedURLs(["*cdnjs.cloudflare.com*"])`, reload, and assert `#view-budget` still opens and shows `$1,065`, and `#map` shows the fallback text.
+- Block the Leaflet CDN using CDP `Network.setBlockedURLs(["*cdnjs.cloudflare.com*"])`, reload, and assert `#view-budget` still opens and shows `$1,081`, and `#map` shows the fallback text.
 
 Run: `node scripts/smoke.mjs`. Expected: new panel assertions FAIL.
 
@@ -274,7 +274,7 @@ Create Vercel project linked to `quangtrandao/netherlands-trip` in team `team_7A
 
 - [ ] **Step 4: Verify public student access**
 
-Check the production URL in a browser without Vercel login (or via anonymous webfetch/headless Edge): title shows "Netherlands", 6 markers, 10 day cards, total `$1,065`, no console errors. If deployment protection redirects to Vercel SSO, change the project's protection setting or use the public production alias so the link loads anonymously. Record the final URL in README and commit/push.
+Check the production URL in a browser without Vercel login (or via anonymous webfetch/headless Edge): title shows "Netherlands", 6 markers, 10 day cards, total `$1,081`, no console errors. If deployment protection redirects to Vercel SSO, change the project's protection setting or use the public production alias so the link loads anonymously. Record the final URL in README and commit/push.
 
 - [ ] **Step 5: Final checks and commit**
 

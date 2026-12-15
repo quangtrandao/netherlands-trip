@@ -114,7 +114,7 @@ home marker, active states, and budget highlights.
 - **Top bar (floating):** trip title pill ("Netherlands · Study Trip"), dates
   pill ("6–15 Sep 2027 · 9 nights in The Hague"), a two-button view switch
   (`Itinerary` / `Budget`), and a compact total-budget pill
-  (`$1,065 / student`).
+  (`$1,081 / student`).
 - **Map:** The Hague home marker, four excursion markers, Schiphol marker;
   rail polylines from The Hague to each excursion and to/from Schiphol. Day
   trips are dashed; airport transfers are dotted; no driving-route lookup is
@@ -188,19 +188,22 @@ All figures are **USD per student**. EUR prices are converted at a fixed rate
 recorded in `TRIP.fx` (`1 EUR = 1.0754 USD`, rate dated 14/12/2026, shown in the
 UI). **Research wins over the earlier planning target:** line items are built
 from researched 2026–27 prices and reasonable allowances, and the headline
-total is derived from them. The earlier $1,120 figure was only a pre-research
-target; the researched total is **$1,065**. `check.mjs` enforces arithmetic,
-not a hard-coded total, and any later price edit updates every displayed total
-automatically. A changed total is reported to the owner in the final summary.
+total is derived from them. The earlier $1,120 and $1,065 figures were
+pre-research targets; the researched total is **$1,081**. (During Task 1
+research the Mauritshuis €4 rate was found to be EU-residents-only, so the
+standard €21 ticket is budgeted, and the Dom Tower guided staircase tour is
+€15.50.) `check.mjs` enforces arithmetic, not a hard-coded total, and any later
+price edit updates every displayed total automatically. A changed total is
+reported to the owner in the final summary.
 
 | Category | Line items and assumptions | Total |
 |---|---|---:|
 | Accommodation | 9 nights × $30, one Hague hostel bed budget set by owner (unbooked) | $270 |
 | Meals and catering | 10 days × $42: breakfast $7, lunch $12, dinner $19, snacks/water $4. Welcome dinner and the Day 5 dinner are ordinary meals inside this allowance, not extra events. Self-catered/supermarket breakfasts assumed. | $420 |
 | Transport | Schiphol return train: 2 × €11.10 = $24. The Hague local transit (tram/bus for ISS access and Scheveningen, ~10 single rides): $25. Amsterdam: return train 2 × €15.30 = $33 + $10 local = $43. Rotterdam: return train 2 × €6.20 = $13 + $9 local = $22. Leiden: return train 2 × €4.90 = $11, walkable, no local transit. Utrecht: return train 2 × €14.70 = $32 + $6 local = $38. | $163 |
-| Activities and tickets | The Hague: Mauritshuis after-4pm ticket €4 (official reduced rate from 1 Jan 2026, 16:00–18:00) = $4 + $6 reserve for a small optional Hague ticket. Amsterdam: Rijksmuseum 2027 adult €26.50 = $29 + 1-hour canal cruise €20 = $22. Rotterdam: Euromast general €17.50 = $19 + Cube Houses €3.50 = $4. Leiden: Hortus botanicus adult €14.75 = $16. Utrecht: Dom Tower stairs adult €13.50 = $15. | $115 |
-| Contingency | 10% of the four categories above, rounded to the dollar | $97 |
-| **Total ground budget** | **Excludes international flights, visa, insurance, personal shopping and optional extras** | **$1,065** |
+| Activities and tickets | The Hague: Mauritshuis standard adult €21 = $23 (the €4 after-4pm rate is EU-residents-only, so it is an optional tip, not counted). Amsterdam: Rijksmuseum 2027 adult €26.50 = $29 + 1-hour canal cruise €20 = $22. Rotterdam: Euromast general €17.50 = $19 + Kijk-Kubus €3.50 = $4. Leiden: Hortus botanicus adult €14.75 = $16. Utrecht: Dom Tower regular guided staircase tour adult €15.50 = $17. | $130 |
+| Contingency | 10% of the four categories above, rounded to the dollar | $98 |
+| **Total ground budget** | **Excludes international flights, visa, insurance, personal shopping and optional extras** | **$1,081** |
 
 **What "budgeted" means.** Every dollar figure is a per-student planning
 estimate of what the student will spend. Nothing is prepaid, reserved, or
@@ -236,11 +239,14 @@ if a value changes, update this table and the data block together.
 | Den Haag HS ↔ Leiden | 13 min; from €4.90 one way | ns.nl route page |
 | Utrecht ↔ Den Haag | 41 min; from €14.70 one way | ns.nl route page |
 | Rijksmuseum, 2027 adult | €26.50 | rijksmuseum.nl |
-| Mauritshuis, 2026 adult / after 4pm | €21 / €4 (16:00–18:00 daily) | mauritshuis.nl |
+| Mauritshuis, 2026 adult / after 4pm | €21 / €4 (16:00–18:00 daily, **EU residents only**, ticket office 16:00–17:30) | mauritshuis.nl |
 | Euromast general admission | €17.50 | euromast.nl |
-| Hortus botanicus Leiden adult | €14.75 (online €13.50) | hortusleiden.nl |
-| Dom Tower stairs adult | €13.50 | domtoren.nl |
+| Kijk-Kubus (Cube Houses) | €3.50 adult; open daily 11:00–17:00 (official site banner is stale; check before visit) | kubuswoning.nl |
+| Hortus botanicus Leiden adult | €14.75 (online €13.50); 9:00–18:00 through 20 Sep | hortusleiden.nl / universiteitleiden.nl |
+| Dom Tower regular guided staircase tour adult | €15.50 (a legacy "stairs" table shows €13.50; budget the higher current tour price); open daily 10:00–17:00 | domtoren.nl |
 | Amsterdam 1-hour canal cruise | about €17–20 (budget €20) | iamsterdam.com / lovers.nl |
+| ISS visiting address | Kortenaerkade 12, 2518 AX The Hague | iss.nl / eur.nl |
+| Meal allowance | $42/day ≈ €39: breakfast $7, lunch $12, dinner $19, snacks/water $4; budget-traveller food estimates around €32/day plus room for sit-down group meals | thesavvybackpacker.com / neverendingfootsteps.com |
 | EUR → USD | 1.0754 on 14/12/2026 | Frankfurter / ECB reference rate |
 
 Fares are "from" prices for standard second-class tickets; budgets use the
@@ -383,11 +389,11 @@ Using headless Edge/Chrome or Playwright, start a local static server and check:
 - "Budgeted (estimate)" is the wording used for everything counted in the
   total; "included" is avoided on cards so no student thinks the organiser has
   already paid.
-- Researched line items determine the headline total ($1,065 at design time);
+- Researched line items determine the headline total ($1,081 at design time);
   optional extras are outside the total and explicitly labelled as such.
-- Day 4 Mauritshuis at the €4 after-4pm rate and the Day 5 dinner are inside
-  the planned total; the dinner uses the normal daily meal allowance, not an
-  extra line.
+- Day 4 Mauritshuis uses the standard €21 adult ticket; the €4 EU-residents-only
+  after-4pm rate is mentioned only as an optional saving. Day 5 dinner uses the
+  normal daily meal allowance, not an extra line.
 - Use `Intercity` (red) for NS trains; local transport is described in text
   unless a separate icon/legend entry is needed.
 - Purple/green/etc. families unused by this trip are omitted from the legend.
