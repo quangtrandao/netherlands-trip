@@ -1,10 +1,240 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Netherlands Study Trip</title>
-<style>html,body{margin:0}#map{height:100vh}</style>
+<title>Netherlands Study Trip · 6–15 Sep 2027</title>
+<meta name="description" content="Interactive map, day-by-day plan and per-student budget for a 10-day Netherlands study trip based in The Hague, 6–15 September 2027.">
+<meta name="theme-color" content="#e8590c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e8590c'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%23fff' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+ --ink:#17212b;--ink-2:#26333f;--muted:#5f6b76;--faint:#8b949c;
+ --paper:#fffdf9;--surface:#ffffff;--line:#e8e2d8;--sand:#f6f1e9;
+ --orange:#e8590c;--orange-dark:#c2410c;--orange-soft:#fff0e6;
+ --red:#d6336c;--purple:#7048e8;
+ --shadow:0 8px 28px rgba(23,33,43,.16),0 1px 3px rgba(23,33,43,.10);
+ --font-display:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+ --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 var(--font-ui);color:var(--ink);background:#e9e4da;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit}
+.skip{position:fixed;left:12px;top:-70px;z-index:3000;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:600;transition:top .15s ease}
+.skip:focus{top:10px}
+#bar{position:fixed;z-index:1200;top:12px;left:58px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;pointer-events:none}
+.pill{pointer-events:auto;background:rgba(255,253,249,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(23,33,43,.08);border-radius:15px;box-shadow:var(--shadow)}
+.brand-pill{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 12px;min-height:48px}
+.brand-dot{width:11px;height:11px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 5px rgba(232,89,12,.16);flex:0 0 auto}
+#title{display:block;font-family:var(--font-display);font-size:17px;font-weight:700;line-height:1.05;letter-spacing:-.2px}
+.bar-sub{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.view-switch{display:flex;gap:2px;padding:4px;min-height:48px;align-items:center}
+.view-btn{border:0;background:transparent;color:var(--ink);font-size:12.5px;font-weight:600;padding:9px 13px;border-radius:11px;cursor:pointer;transition:background .16s ease,color .16s ease,transform .16s ease;white-space:nowrap}
+.view-btn:hover{background:#f3eee6}
+.view-btn:active{transform:translateY(1px)}
+.view-btn[aria-pressed="true"]{background:var(--ink);color:#fff}
+.view-btn:focus-visible,.total-pill:focus-visible,#panel-close:focus-visible,.day-btn:focus-visible,.see-day:focus-visible,.nv:focus-visible,.legend-toggle:focus-visible,.day-link:focus-visible{outline:3px solid rgba(232,89,12,.6);outline-offset:2px}
+.total-pill{border:0;background:var(--ink);color:#fff;display:flex;align-items:baseline;gap:8px;padding:9px 14px;border-radius:15px;cursor:pointer;min-height:48px;text-align:left;transition:transform .16s ease,background .16s ease}
+.total-pill:hover{background:#0d1620;transform:translateY(-1px)}
+.total-pill:active{transform:translateY(0)}
+.total-pill .tp-kicker{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;opacity:.65;font-weight:700}
+.total-pill strong{font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:-.2px;line-height:1}
+.total-pill .tp-unit{font-size:10.5px;opacity:.72}
+#map{position:fixed;inset:0;z-index:0;background:#e9e5dd}
+#map.map-fallback{display:flex;align-items:center;justify-content:center;padding:136px 20px 44px;background:url("img/the-hague-2.jpg") center/cover no-repeat}
+#map.map-fallback::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,22,32,.55),rgba(13,22,32,.74))}
+.map-fallback-card{position:relative;max-width:480px;background:rgba(255,253,249,.97);padding:26px 26px 24px;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.map-fallback-card h2{font-family:var(--font-display);font-size:28px;line-height:1.08;letter-spacing:-.4px;margin:0 0 8px}
+.map-fallback-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.leaflet-top.leaflet-right{top:calc(var(--bar-h,68px) + 16px);right:8px}
+.leaflet-control-layers{background:rgba(255,253,249,.96)!important;border:1px solid rgba(23,33,43,.08)!important;border-radius:14px!important;box-shadow:var(--shadow)!important;font:12px/1.5 var(--font-ui);color:var(--ink);padding:8px 10px}
+.leaflet-control-layers-expanded{padding:10px 12px}
+.leaflet-control-layers label{margin:0 0 3px}
+.leaflet-control-layers-selector{accent-color:var(--orange)}
+.leaflet-control-zoom{border:0!important;box-shadow:var(--shadow)!important;border-radius:12px!important;overflow:hidden}
+.leaflet-control-zoom a{width:36px!important;height:36px!important;line-height:34px!important;color:var(--ink)!important;background:#fffdf9!important;border-bottom:1px solid #eee8df!important}
+.leaflet-control-zoom a:hover{background:#fff3e8!important;color:var(--orange-dark)!important}
+.leaflet-control-attribution{background:rgba(255,253,249,.82)!important;font-size:10px!important;border-radius:8px 0 0 0;padding:2px 6px!important}
+.mk{background:transparent;border:0}
+.mk .stop{width:100%;height:100%;border-radius:50%;background:#fffdf9;border:4px solid var(--ink);box-shadow:0 2px 6px rgba(13,22,32,.28);transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+.mk .stop.base{border:5px solid var(--orange);box-shadow:0 0 0 6px rgba(232,89,12,.18),0 2px 6px rgba(13,22,32,.3)}
+.mk .stop.full{border-color:var(--ink)}
+.mk .stop.half{border-color:var(--orange)}
+.mk .stop.airport{border-color:var(--purple)}
+.mk:hover .stop{transform:scale(1.12)}
+.mk.hl .stop{background:var(--orange);border-color:var(--orange-dark);box-shadow:0 0 0 8px rgba(232,89,12,.26)}
+.leaflet-tooltip.lbl{background:rgba(255,253,249,.95);border:1px solid rgba(23,33,43,.10);border-radius:9px;box-shadow:0 2px 8px rgba(13,22,32,.14);font:600 11.5px/1.25 var(--font-ui);color:var(--ink);padding:3px 7px;white-space:nowrap}
+.leaflet-tooltip.lbl::before{display:none}
+.leaflet-tooltip.lbl-home{font-size:12.5px;padding:4px 9px;border-color:rgba(232,89,12,.35)}
+.leaflet-popup-content-wrapper{border-radius:18px;box-shadow:0 16px 50px rgba(13,22,32,.28),0 2px 6px rgba(13,22,32,.12);padding:0;overflow:hidden;background:var(--paper)}
+.leaflet-popup-content{margin:0!important;width:300px!important;max-height:min(74vh,640px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#d6cfc4 transparent}
+.leaflet-popup-tip{background:var(--paper);box-shadow:0 3px 8px rgba(13,22,32,.16)}
+.leaflet-popup-close-button{top:9px!important;right:9px!important;width:30px!important;height:30px!important;border-radius:50%!important;background:rgba(255,253,249,.94)!important;color:var(--ink)!important;font:20px/28px var(--font-ui)!important;box-shadow:0 2px 8px rgba(13,22,32,.22);z-index:5}
+.leaflet-popup-close-button:hover{background:#fff!important;color:var(--orange-dark)!important}
+.pop{width:300px;font-family:var(--font-ui)}
+.car{position:relative;height:160px;overflow:hidden;background:#e9e5dd}
+.trk{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:grab;touch-action:pan-x;-webkit-user-select:none;user-select:none}
+.trk::-webkit-scrollbar{display:none}
+.trk.dragging{cursor:grabbing;scroll-snap-type:none}
+.trk img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;pointer-events:none;-webkit-user-drag:none;user-select:none;display:block}
+.car .nv{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(255,253,249,.94);color:var(--ink);font:600 18px/1 var(--font-ui);cursor:pointer;box-shadow:0 2px 8px rgba(13,22,32,.24);display:grid;place-items:center;z-index:2;transition:transform .15s ease,background .15s ease}
+.car .nv:hover{background:#fff;transform:translateY(-50%) scale(1.06)}
+.car .pv{left:8px}.car .nx{right:8px}
+.car .ct{position:absolute;bottom:9px;right:10px;background:rgba(13,22,32,.62);color:#fff;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;backdrop-filter:blur(4px)}
+.car .none{height:100%;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:12px;background:linear-gradient(135deg,#f6f1e9,#ebe4d8)}
+.pop-body{padding:2px 16px 15px}
+.pop-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+.badge{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--orange-soft);color:var(--orange-dark)}
+.badge.full{background:#eef1f4;color:var(--ink)}
+.badge.airport{background:#f0ecff;color:#5b35d5}
+.badge.credit{background:#f3eee6;color:var(--muted)}
+.pop h3{font-family:var(--font-display);font-size:23px;line-height:1.08;letter-spacing:-.3px;margin:0 0 3px}
+.pop .region{font-size:11px;color:var(--muted);margin:0 0 8px}
+.pop .summary{font-size:12.5px;line-height:1.48;margin:0 0 4px;color:#2b3742}
+.pop-sec{margin-top:11px}
+.pop-sec h4{font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.pop-sec p{font-size:12px;line-height:1.46;margin:0}
+.pop-sec ul{margin:0;padding-left:16px}
+.pop-sec li{font-size:12px;line-height:1.44;margin-bottom:3px}
+.pop-sec .muted{color:var(--muted);font-size:11px}
+.budget-strip{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:9px 11px;border-radius:12px;background:#fbf4ec;border:1px solid #f1e1d2}
+.budget-strip .bs-label{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);line-height:1.3}
+.budget-strip .bs-label small{display:block;font-weight:500;letter-spacing:0;text-transform:none;font-size:10px;color:var(--muted);margin-top:1px}
+.budget-strip strong{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
+.see-day{display:inline-flex;align-items:center;gap:6px;margin-top:12px;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:8px 14px;font:600 11.5px var(--font-ui);cursor:pointer;transition:background .16s ease,transform .16s ease}
+.see-day:hover{background:var(--orange);transform:translateY(-1px)}
+.leaflet-tooltip.leg{font:12px/1.4 var(--font-ui);border-radius:13px;padding:10px 11px;border:0;box-shadow:var(--shadow);white-space:normal;max-width:230px;color:var(--ink);background:var(--paper)}
+.leaflet-tooltip.leg .tt{display:block;width:100%;height:96px;object-fit:cover;border-radius:8px;margin-bottom:6px}
+.leaflet-tooltip.leg b{font-family:var(--font-display);font-size:15px}
+.leaflet-tooltip.leg i{color:var(--muted);font-size:10.5px}
+.legend{background:rgba(255,253,249,.96);backdrop-filter:blur(10px);border:1px solid rgba(23,33,43,.08);padding:11px 13px;border-radius:15px;box-shadow:var(--shadow);font-size:11.5px;line-height:1.48;max-width:268px;color:var(--ink)}
+.legend-title{font-family:var(--font-display);font-size:14px;font-weight:700;margin-bottom:6px}
+.leg-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sw{display:inline-block;width:28px;height:0;flex:0 0 28px;border-top:4px solid var(--ink);border-radius:3px}
+.sw.solid{height:4px;border-top:0}
+.sw.dashed{border-top-style:dashed}
+.sw.dotted{border-top-style:dotted;border-top-width:4px}
+.legend .hint{margin-top:6px;color:var(--muted);font-size:10.5px}
+.legend .fx{margin-top:5px;color:var(--faint);font-size:9.5px;line-height:1.4}
+.legend-toggle{display:none}
+#panel{position:fixed;z-index:1300;top:12px;right:12px;bottom:12px;width:min(430px,calc(100vw - 24px));background:var(--paper);border-radius:20px;box-shadow:0 24px 70px rgba(13,22,32,.32),0 2px 8px rgba(13,22,32,.12);display:flex;flex-direction:column;overflow:hidden;transform:translateX(calc(100% + 30px));visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s;border:1px solid rgba(23,33,43,.08)}
+#panel.open{transform:translateX(0);visibility:visible}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 14px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fffdf9,#fbf7f1)}
+.panel-kicker{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--orange-dark);margin-bottom:4px}
+.panel-head h2{font-family:var(--font-display);font-size:26px;line-height:1.05;margin:0;letter-spacing:-.4px}
+#panel-close{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:0 0 auto;transition:transform .16s ease,background .16s ease}
+#panel-close:hover{background:#f3eee6;transform:rotate(5deg)}
+#panel-body{overflow-y:auto;padding:18px 22px 30px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d6cfc4 transparent}
+.panel-lead{font-size:12px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+.day-card{border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-bottom:12px;background:#fff;transition:border-color .2s ease,box-shadow .2s ease}
+.day-card.flash{border-color:var(--orange);box-shadow:0 0 0 4px rgba(232,89,12,.14)}
+.day-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.day-num{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--orange-dark);background:var(--orange-soft);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.day-date{font-size:11px;color:var(--muted);font-weight:600}
+.day-card h3{font-family:var(--font-display);font-size:19px;line-height:1.15;letter-spacing:-.2px;margin:0 0 8px}
+.day-blocks{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.day-blocks li{display:grid;grid-template-columns:82px 1fr;gap:8px;font-size:12.5px;line-height:1.42}
+.day-blocks .when{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.day-notes{display:grid;gap:4px;font-size:11.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:9px;margin-bottom:10px}
+.day-notes b{color:var(--ink);font-weight:600}
+.day-foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.day-cost{font-family:var(--font-display);font-size:19px;font-weight:700;line-height:1.05}
+.day-cost small{font:500 9.5px var(--font-ui);color:var(--muted);display:block;letter-spacing:.02em;margin-bottom:2px}
+.day-btn{border:1px solid var(--line);background:#fffdf9;color:var(--ink);font-size:11.5px;font-weight:600;border-radius:999px;padding:7px 11px;cursor:pointer;white-space:nowrap;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.day-btn:hover{background:var(--orange-soft);border-color:#f3c9ad;transform:translateY(-1px)}
+.budget-hero{background:linear-gradient(145deg,#17212b,#26333f);color:#fff;border-radius:18px;padding:18px 18px 16px;margin-bottom:16px;position:relative;overflow:hidden}
+.budget-hero::after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(232,89,12,.55),rgba(232,89,12,0) 70%);pointer-events:none}
+.budget-hero .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.65;font-weight:700}
+.budget-total{font-family:var(--font-display);font-size:42px;font-weight:700;line-height:1;letter-spacing:-1px;margin:5px 0 5px}
+.budget-hero p{font-size:11.5px;line-height:1.45;opacity:.82;margin:0;max-width:300px}
+.section-title{font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:-.2px;margin:18px 0 8px}
+.budget-cat{border:1px solid var(--line);border-radius:16px;background:#fff;margin-bottom:10px;overflow:hidden}
+.budget-cat summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+.budget-cat summary::-webkit-details-marker{display:none}
+.cat-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
+.cat-top .amt{font-family:var(--font-display);font-size:18px;font-weight:700}
+.bar{height:5px;border-radius:999px;background:#f0ebe3;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--ink);width:var(--w,0%)}
+.budget-cat[data-cat="accommodation"] .bar i{background:#17212b}
+.budget-cat[data-cat="meals"] .bar i{background:var(--orange)}
+.budget-cat[data-cat="transport"] .bar i{background:var(--red)}
+.budget-cat[data-cat="activities"] .bar i{background:var(--purple)}
+.budget-items{list-style:none;padding:0 14px 10px;margin:0;display:grid;gap:7px}
+.budget-items li{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:11.5px;line-height:1.4;padding-top:8px;border-top:1px dashed var(--line)}
+.budget-items .it-label{font-weight:600}
+.budget-items .it-detail{display:block;color:var(--muted);font-size:10.5px;margin-top:2px;font-weight:400}
+.budget-items .it-amt{font-weight:700;font-variant-numeric:tabular-nums}
+.budget-mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.mini-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+.mini-card span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.mini-card strong{font-family:var(--font-display);font-size:20px;line-height:1}
+.budget-day-table{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0 4px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.budget-day-table th,.budget-day-table td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left}
+.budget-day-table th{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:#fbf8f3}
+.budget-day-table td:last-child,.budget-day-table th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.budget-day-table tr:last-child td{border-bottom:0}
+.budget-day-table tr.total-row td{font-weight:700;background:#fbf4ec}
+.budget-notes{margin:12px 0 0;padding-left:17px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.budget-notes li{margin-bottom:6px}
+.excl{background:#fbf7f1;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.excl h4{margin:0 0 6px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
+.excl ul{margin:0;padding-left:16px;font-size:11.5px;line-height:1.48;color:var(--muted)}
+.excl li{margin-bottom:4px}
+.credits{margin-top:16px;font-size:10.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.credits summary{cursor:pointer;font-weight:600;color:var(--ink);padding:4px 0}
+.credits ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;line-height:1.4}
+.credits a{color:var(--orange-dark);text-decoration:underline;text-underline-offset:2px}
+@media (max-width:760px){
+ #bar{top:8px;left:8px;right:8px;gap:6px}
+ .brand-pill{flex:1 1 100%;min-height:44px;padding:8px 12px}
+ #title{font-size:16px}
+ .bar-sub{font-size:10.5px;white-space:normal}
+ .view-switch{flex:1 1 auto;min-height:44px}
+ .view-btn{flex:1;padding:9px 10px;min-height:36px}
+ .total-pill{min-height:44px;padding:8px 11px}
+ .total-pill .tp-kicker{display:none}
+ .total-pill strong{font-size:17px}
+ .leaflet-top.leaflet-left{top:auto;bottom:78px;left:8px}
+ .leaflet-top.leaflet-right{top:calc(var(--bar-h,108px) + 10px);right:6px}
+ #panel{top:auto;left:6px;right:6px;bottom:6px;width:auto;max-height:78vh;border-radius:22px 22px 16px 16px;transform:translateY(calc(100% + 24px))}
+ #panel.open{transform:translateY(0)}
+ .panel-head{padding:15px 18px 12px}
+ .panel-head h2{font-size:23px}
+ #panel-body{padding:14px 16px 24px}
+ .legend{max-width:calc(100vw - 24px)}
+ .legend-toggle{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--ink);font:600 12px var(--font-ui);padding:2px 0;cursor:pointer}
+ .legend-body{display:none}
+ .legend.open .legend-body{display:block;margin-top:8px}
+ .legend-title{display:none}
+ .leaflet-popup-content{width:min(300px,calc(100vw - 42px))!important}
+ .pop{width:min(300px,calc(100vw - 42px))}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
 </head><body>
-<div id="map"></div>
+<a class="skip" href="#bar">Skip to trip controls</a>
+<div id="bar">
+  <div class="pill brand-pill"><span class="brand-dot" aria-hidden="true"></span><div><b id="title">Netherlands Study Trip</b><div id="dates" class="bar-sub"></div></div></div>
+  <div class="pill view-switch" role="group" aria-label="Trip views">
+    <button type="button" id="view-itin" class="view-btn" aria-pressed="false" aria-controls="panel">Itinerary</button>
+    <button type="button" id="view-budget" class="view-btn" aria-pressed="false" aria-controls="panel">Budget</button>
+  </div>
+  <button type="button" class="pill total-pill" id="total-pill" aria-label="Open budget breakdown"></button>
+</div>
+<div id="map" role="application" aria-label="Interactive map of the Netherlands study trip"></div>
+<aside id="panel" aria-hidden="true" aria-label="Trip details">
+  <div class="panel-head">
+    <div><div class="panel-kicker" id="panel-kicker">Trip details</div><h2 id="panel-title">Itinerary</h2></div>
+    <button type="button" id="panel-close" aria-label="Close panel">×</button>
+  </div>
+  <div id="panel-body"></div>
+</aside>
 <script>
 //==DATA-START==
 // Netherlands student trip data. Prices are per-student estimates in USD unless
@@ -318,5 +548,210 @@ const TRIP={
  ]
 };
 //==DATA-END==
+</script>
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const usd = (v) => "$" + Math.round(Number(v) || 0).toLocaleString("en-US");
+const BADGES = { base: "BASE", full: "FULL DAY", half: "HALF DAY", airport: "AIRPORT" };
+const STOP_COST_KIND = { base: "local transport + tickets", full: "transport + tickets", half: "transport + tickets", airport: "airport train return" };
+const RAIL_BY_ID = { schiphol: "The Hague>Schiphol", amsterdam: "The Hague>Amsterdam", rotterdam: "The Hague>Rotterdam", leiden: "The Hague>Leiden", utrecht: "The Hague>Utrecht" };
+const PLACE_BY_ID = Object.fromEntries(TRIP.places.map((p) => [p.id, p]));
+const markers = new Map();
+let map = null;
+
+function primaryDay(p) { return p.kind === "base" ? 4 : p.days[0]; }
+function barHeight() { return (document.getElementById("bar")?.offsetHeight || 62); }
+function syncBar() {
+  const bar = document.getElementById("bar");
+  if (bar) document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px");
+}
+
+function carHTML(list, label = "Photo") {
+  if (!Array.isArray(list) || !list.length) return `<div class="car"><div class="none">No picture yet</div></div>`;
+  return `<div class="car"><div class="trk">${list.map((u, i) => `<img src="${esc(u)}" alt="${esc(label)} photo ${i + 1}" draggable="false" onerror="tripImgFail(this)">`).join("")}</div><button type="button" class="nv pv" aria-label="Previous photo">‹</button><button type="button" class="nv nx" aria-label="Next photo">›</button><span class="ct" aria-live="polite">1/${list.length}</span></div>`;
+}
+
+function wireCar(root, list) {
+  const trk = root.querySelector(".trk");
+  const ct = root.querySelector(".ct");
+  if (!trk) return;
+  const current = () => trk.querySelectorAll("img").length;
+  const idx = () => Math.min(current(), Math.round(trk.scrollLeft / Math.max(1, trk.clientWidth)) + 1);
+  trk.addEventListener("scroll", () => { if (ct) ct.textContent = `${idx()}/${current()}`; }, { passive: true });
+  const pv = root.querySelector(".pv"), nx = root.querySelector(".nx");
+  if (pv) pv.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); trk.scrollBy({ left: -trk.clientWidth, behavior: "smooth" }); });
+  if (nx) nx.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); trk.scrollBy({ left: trk.clientWidth, behavior: "smooth" }); });
+  let drag = false, sx = 0, s0 = 0, moved = 0;
+  trk.addEventListener("dragstart", (e) => e.preventDefault());
+  trk.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse") return;
+    drag = true; moved = 0; sx = e.clientX; s0 = trk.scrollLeft;
+    trk.classList.add("dragging");
+    try { trk.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    e.preventDefault();
+  });
+  trk.addEventListener("pointermove", (e) => { if (!drag) return; const dx = e.clientX - sx; moved = Math.max(moved, Math.abs(dx)); trk.scrollLeft = s0 - dx; });
+  const end = () => {
+    if (!drag) return;
+    drag = false; trk.classList.remove("dragging");
+    if (moved > 6) trk.scrollTo({ left: Math.round(trk.scrollLeft / Math.max(1, trk.clientWidth)) * trk.clientWidth, behavior: "smooth" });
+    moved = 0;
+  };
+  trk.addEventListener("pointerup", end);
+  trk.addEventListener("pointercancel", end);
+  if (window.L && L.DomEvent) { L.DomEvent.disableClickPropagation(root); L.DomEvent.disableScrollPropagation(root); }
+  void list;
+}
+
+window.tripImgFail = (img) => {
+  const track = img.closest(".trk");
+  img.remove();
+  if (!track) return;
+  const car = track.closest(".car");
+  const left = track.querySelectorAll("img").length;
+  if (!left) {
+    if (car) car.innerHTML = `<div class="none">No picture yet</div>`;
+    return;
+  }
+  const ct = car && car.querySelector(".ct");
+  if (ct) ct.textContent = "1/" + left;
+};
+
+function placeCard(p) {
+  const d = document.createElement("div");
+  d.className = "pop";
+  d.dataset.place = p.id;
+  const dayN = primaryDay(p);
+  const context = p.kind === "base" ? "9 nights base" : p.kind === "airport" ? "arrival & departure" : "excursion from The Hague";
+  const stay = p.kind === "base"
+    ? `<div class="pop-sec"><h4>Stay</h4><p><b>Hague hostel bed</b> · $30/night × 9 nights = <b>${usd(270)}</b><br><span class="muted">Budget allowance — not yet booked. No hostel or neighbourhood has been chosen; directions use ISS and Den Haag Centraal/HS.</span></p></div>`
+    : "";
+  const gettingThere = p.transport
+    ? `<div class="pop-sec"><h4>Getting there</h4><p><b>${esc(p.transport.label)}</b> · ${p.transport.minutes} min each way<br><span class="muted">${esc(p.transport.note)} · ${usd(p.transport.roundTripUsd)} return (estimate)</span></p></div>`
+    : `<div class="pop-sec"><h4>Getting around</h4><p>Tram and bus rides are covered by the <b>${usd(25)}</b> local transit allowance. ISS is at Kortenaerkade 12; the exact route depends on the final hostel address.</p></div>`;
+  const tips = p.tips && p.tips.length
+    ? `<div class="pop-sec"><h4>Good to know</h4><ul>${p.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
+    : "";
+  d.innerHTML = `${carHTML(p.photos, p.name)}<div class="pop-body"><div class="pop-badges"><span class="badge ${p.kind}">${BADGES[p.kind]}</span><span class="badge credit">Budgeted (estimate)</span></div><h3>${esc(p.name)}</h3><p class="region">${esc(p.region)} · ${context}</p><p class="summary">${esc(p.summary)}</p>${stay}<div class="pop-sec"><h4>What you'll do</h4><ul>${p.whatYouDo.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>${gettingThere}<div class="pop-sec"><h4>Meals</h4><p>${esc(p.meals)}</p></div><div class="pop-sec"><h4>Budgeted (estimate)</h4><ul>${p.budgeted.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><div class="budget-strip"><span class="bs-label">Stop costs<small>${esc(STOP_COST_KIND[p.kind])}</small></span><strong>${usd(p.budgetUsd)}</strong></div>${tips}<button type="button" class="see-day" data-day="${dayN}">See Day ${dayN} →</button></div>`;
+  wireCar(d, p.photos || []);
+  return d;
+}
+
+function legTip(p) {
+  const tr = p.transport;
+  if (!tr) return "";
+  const pic = p.photos && p.photos[0] ? `<img class="tt" src="${esc(p.photos[0])}" alt="" onerror="this.remove()">` : "";
+  return `${pic}<b>${esc(p.name)}</b><br>${esc(tr.label)}<br>${tr.minutes} min each way · ${usd(tr.roundTripUsd)} return (estimate)<br><i>Click for details and photos</i>`;
+}
+
+function addLegend() {
+  const lg = L.control({ position: "bottomleft" });
+  lg.onAdd = () => {
+    const d = L.DomUtil.create("div", "legend");
+    d.id = "legend-box";
+    d.innerHTML = `<button type="button" class="legend-toggle" aria-expanded="false" aria-controls="legend-body">Legend <span aria-hidden="true">▾</span></button><div class="legend-body" id="legend-body"><div class="legend-title">How to read the map</div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.intercity.color}"></i><span><b>NS Intercity</b> · day trip</span></div><div class="leg-row"><i class="sw dotted" style="border-color:${FAMILIES.airport.color}"></i><span><b>Airport train</b> · Schiphol transfers</span></div><div class="hint">Dashed = day trip · Dotted = airport transfer. Click a line or marker for photos, timing and costs.</div><div class="fx">Prices are estimates · checked Dec 2026 · 1 EUR = 1.0754 USD (14 Dec 2026)</div></div>`;
+    const btn = d.querySelector(".legend-toggle");
+    if (btn) btn.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const open = d.classList.toggle("open");
+      btn.setAttribute("aria-expanded", String(open));
+    });
+    if (window.L && L.DomEvent) { L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); }
+    return d;
+  };
+  lg.addTo(map);
+}
+
+function mountMap() {
+  if (!window.L) throw new Error("Leaflet did not load");
+  map = L.map("map", { zoomControl: true, minZoom: 7, maxZoom: 16 });
+  const layers = {};
+  for (const name of ["voyager", "positron", "osm"]) {
+    const def = TILES[name];
+    layers[def.name] = L.tileLayer(def.url, def.options);
+  }
+  layers[TILES.voyager.name].addTo(map);
+  L.control.layers(layers, null, { position: "topright", collapsed: window.innerWidth < 760 }).addTo(map);
+
+  for (const p of TRIP.places) {
+    const big = p.kind === "base";
+    const sz = big ? 28 : 18;
+    const mk = L.marker(p.ll, {
+      icon: L.divIcon({ className: "mk mk-" + p.id, html: `<div class="stop ${p.kind}" aria-hidden="true"></div>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], popupAnchor: [0, -sz / 2] }),
+      keyboard: true, title: p.name, alt: p.name,
+    }).addTo(map);
+    mk.bindPopup(() => placeCard(p), { maxWidth: 340, minWidth: 300, autoPan: true, autoPanPaddingTopLeft: [20, barHeight() + 24], autoPanPaddingBottomRight: [20, 24] });
+    mk.bindTooltip(p.name, { permanent: true, direction: "right", offset: [sz / 2 + 4, 0], className: "lbl" + (big ? " lbl-home" : "") });
+    markers.set(p.id, mk);
+  }
+
+  for (const p of TRIP.places) {
+    if (p.id === "the-hague" || !p.transport) continue;
+    const key = RAIL_BY_ID[p.id];
+    const pts = TRIP.rail[key];
+    if (!pts) continue;
+    const mode = MODES[p.transport.mode];
+    const fam = FAMILIES[mode.family];
+    const airport = p.kind === "airport";
+    const weight = airport ? 6 : 5;
+    const line = L.polyline(pts, { color: fam.color, weight, opacity: 0.92, dashArray: airport ? "2 9" : "8 7", lineCap: "round", lineJoin: "round" }).addTo(map);
+    line.bindTooltip(() => legTip(p), { sticky: true, className: "leg", opacity: 1 });
+    line.bindPopup(() => placeCard(p), { maxWidth: 340, minWidth: 300, autoPan: true, autoPanPaddingTopLeft: [20, barHeight() + 24], autoPanPaddingBottomRight: [20, 24] });
+    line.on("mouseover", () => line.setStyle({ weight: weight + 2 }));
+    line.on("mouseout", () => line.setStyle({ weight }));
+  }
+
+  map.fitBounds(L.latLngBounds(TRIP.places.map((p) => p.ll)).pad(0.18), { animate: false });
+  addLegend();
+  return map;
+}
+
+function focusPlace(id, open = true) {
+  const p = PLACE_BY_ID[id];
+  const mk = markers.get(id);
+  if (!p || !mk || !map) return;
+  for (const m of markers.values()) m.getElement()?.classList.remove("hl");
+  mk.getElement()?.classList.add("hl");
+  map.setView(p.ll, Math.max(map.getZoom(), 11), { animate: true });
+  if (open) mk.openPopup();
+}
+
+function showMapFallback() {
+  const m = document.getElementById("map");
+  if (!m) return;
+  m.classList.add("map-fallback");
+  m.removeAttribute("role");
+  m.innerHTML = `<div class="map-fallback-card"><span class="badge">Map unavailable</span><h2>The map couldn't load.</h2><p>It needs an internet connection for Leaflet and the map tiles. Your itinerary and <strong>${usd(TRIP.budget.totalUsd)}</strong> per-student budget are still available from the buttons at the top.</p></div>`;
+}
+
+function boot() {
+  const title = document.getElementById("title");
+  if (title) title.textContent = TRIP.title;
+  const dates = document.getElementById("dates");
+  if (dates) dates.textContent = "6–15 Sep 2027 · 9 nights in The Hague";
+  const pill = document.getElementById("total-pill");
+  if (pill) pill.innerHTML = `<span class="tp-kicker">Ground budget</span><strong>${usd(TRIP.budget.totalUsd)}</strong><span class="tp-unit">per student</span>`;
+  syncBar();
+  window.addEventListener("resize", syncBar);
+  if (window.ResizeObserver) new ResizeObserver(syncBar).observe(document.getElementById("bar"));
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest(".see-day");
+    if (btn && typeof window.__openDay === "function") {
+      e.preventDefault();
+      window.__openDay(Number(btn.dataset.day));
+    }
+  });
+
+  if (!window.L) { showMapFallback(); return; }
+  try { mountMap(); } catch (err) { console.error(err); showMapFallback(); }
+}
+
+window.__trip = { usd, focusPlace, places: TRIP.places };
+boot();
+})();
 </script>
 </body></html>
