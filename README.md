@@ -2,7 +2,7 @@
 
 A standalone, student-facing interactive map, day-by-day itinerary and per-student budget for a 10-day study trip based entirely in The Hague.
 
-**Live site:** <!-- LIVE_URL -->
+**Live site:** <https://netherlands-trip.vercel.app>
 
 ## Trip at a glance
 
