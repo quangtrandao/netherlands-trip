@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Netherlands Study Trip</title>
+<style>html,body{margin:0}#map{height:100vh}</style>
+</head><body>
+<div id="map"></div>
+<script>
+//==DATA-START==
+// Netherlands student trip data. Prices are per-student estimates in USD unless
+// noted; EUR prices are converted at TRIP.fx.EUR. Edit here, then run
+// `node scripts/check.mjs` and `node scripts/smoke.mjs`.
+const CK="cb1_4dt6_1_b5fc5b5204dd3e9d89b2b612"; // CARTO key: visible in page source
+const OSM="© OpenStreetMap contributors",CA=OSM+' © <a href="https://carto.com/attributions">CARTO</a>';
+const TILES={
+ voyager:{name:"Clean (CARTO Voyager)",url:"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key="+CK,options:{subdomains:"abcd",maxZoom:19,attribution:CA}},
+ positron:{name:"Light grey (CARTO Positron)",url:"https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png?key="+CK,options:{subdomains:"abcd",maxZoom:19,attribution:CA}},
+ osm:{name:"OpenStreetMap standard",url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",options:{maxZoom:19,attribution:OSM}}
+};
+const FAMILIES={
+ intercity:{label:"NS Intercity",color:"#d6336c"},
+ airport:{label:"Airport train",color:"#7048e8"}
+};
+const MODES={
+ "Intercity train":{label:"NS Intercity train",family:"intercity"},
+ "Airport train":{label:"NS airport train",family:"airport"}
+};
+const TRIP={
+ title:"Netherlands Study Trip",
+ subtitle:"The Hague base · ISS classes · 6–15 September 2027",
+ startDate:"2027-09-06",
+ endDate:"2027-09-15",
+ base:"The Hague",
+ nights:9,
+ fx:{EUR:1.0754,asOf:"14 Dec 2026",note:"Frankfurter / ECB reference rate"},
+ places:[
+  {
+   id:"the-hague",name:"The Hague",region:"South Holland",kind:"base",ll:[52.0807,4.3125],days:[1,2,3,4,5],
+   photos:["img/the-hague-1.jpg","img/the-hague-2.jpg","img/the-hague-3.jpg","img/the-hague-4.jpg"],
+   summary:"Home base for all nine nights: ISS classes on weekdays, historic squares and the Scheveningen coast on the doorstep.",
+   whatYouDo:[
+    "Attend classes at ISS, Kortenaerkade 12 (Tue 7 – Fri 10 September).",
+    "Orientation walk: Binnenhof and Hofvijver exterior, Grote Markt and the Passage.",
+    "Mauritshuis late afternoon: Vermeer's Girl with a Pearl Earring and Rembrandt's The Anatomy Lesson (Day 4, after class).",
+    "Free time: Scheveningen beach and pier by tram, a brown café, or a relaxed dinner around Grote Markt."
+   ],
+   meals:"$42/day allowance: supermarket breakfast, lunch near ISS, dinner in the city. The Day 1 welcome dinner and optional Day 5 group dinner are inside this allowance.",
+   budgeted:[
+    "9 nights in a Hague hostel bed, budgeted at $30/night ($270) — not yet booked",
+    "Mauritshuis standard adult ticket (€21) — $23",
+    "The Hague local tram/bus allowance — $25"
+   ],
+   budgetUsd:48,transport:null,
+   tips:[
+    "Accommodation is a budget allowance, not a booking. The exact tram/bus route to ISS depends on the final address.",
+    "The Binnenhof is under long-term renovation; the exterior and Hofvijver are still worth the walk.",
+    "EU-resident students may qualify for the Mauritshuis €4 after-4pm ticket (ticket office 16:00–17:30, visit until 18:00); the budget uses the full €21 price.",
+    "Bring a rain jacket — September showers are common."
+   ]
+  },
+  {
+   id:"amsterdam",name:"Amsterdam",region:"North Holland",kind:"full",ll:[52.3710,4.8940],days:[6],
+   photos:["img/amsterdam-1.jpg","img/amsterdam-2.jpg","img/amsterdam-3.jpg","img/amsterdam-4.jpg"],
+   summary:"Golden Age art, gabled canal houses and a boat-level view of the city — a full Saturday in the capital.",
+   whatYouDo:[
+    "Take an early NS Intercity from Den Haag Centraal to Amsterdam Centraal (about 55 minutes).",
+    "Rijksmuseum timed-entry visit: Dutch Golden Age galleries, allow 2–3 hours.",
+    "Walk Damrak and the canal ring into the Jordaan for lunch and gabled-house views.",
+    "One-hour canal cruise booked in advance; finish with free time around the Nine Streets."
+   ],
+   meals:"$42/day: breakfast on the go or from a supermarket, lunch in the Jordaan, casual dinner before the train back.",
+   budgeted:[
+    "Return NS Intercity train (2 × €15.30) — $33",
+    "Local tram/metro allowance — $10",
+    "Rijksmuseum 2027 adult ticket (€26.50) — $29",
+    "One-hour canal cruise (up to €20) — $22"
+   ],
+   budgetUsd:94,
+   transport:{mode:"Intercity train",label:"NS Intercity to Amsterdam Centraal",minutes:55,roundTripUsd:43,note:"$33 return train + $10 local transit"},
+   tips:[
+    "Saturday is busy: book the Rijksmuseum and canal cruise time slots ahead.",
+    "Anne Frank House is optional and needs its own timed booking; it is not in the budget.",
+    "Keep an eye on your bag around Damrak and Amsterdam Centraal."
+   ]
+  },
+  {
+   id:"rotterdam",name:"Rotterdam",region:"South Holland",kind:"full",ll:[51.9200,4.4890],days:[7],
+   photos:["img/rotterdam-1.jpg","img/rotterdam-2.jpg","img/rotterdam-3.jpg","img/rotterdam-4.jpg"],
+   summary:"Modern architecture, a covered food hall and harbour views — a sharp contrast to The Hague's historic streets.",
+   whatYouDo:[
+    "Train from Den Haag HS to Rotterdam, then metro/tram to Blaak for Markthal.",
+    "Kijk-Kubus: step inside a fully furnished cube house and see how people live in a tilted room.",
+    "Euromast: observation decks at 112 m for a skyline-and-port panorama.",
+    "Walk the waterfront via Erasmusbrug and Oude Haven; have dinner before heading back."
+   ],
+   meals:"$42/day: coffee or a stroopwafel snack at Markthal, lunch from the market stalls, casual dinner by Oude Haven.",
+   budgeted:[
+    "Return NS Intercity train from Den Haag HS (2 × €6.20) — $13",
+    "Local metro/tram allowance — $9",
+    "Euromast general admission (€17.50) — $19",
+    "Kijk-Kubus entry (€3.50) — $4"
+   ],
+   budgetUsd:45,
+   transport:{mode:"Intercity train",label:"NS Intercity to Rotterdam Centraal",minutes:25,roundTripUsd:22,note:"$13 return from Den Haag HS + $9 local transit"},
+   tips:[
+    "Markthal food stalls are busiest around midday; eat early or a little later.",
+    "Kijk-Kubus is open daily 11:00–17:00; the staircase is steep and narrow.",
+    "Check Euromast's website for last admission and visibility before you go up."
+   ]
+  },
+  {
+   id:"leiden",name:"Leiden",region:"South Holland",kind:"half",ll:[52.1586,4.4907],days:[8],
+   photos:["img/leiden-1.jpg","img/leiden-2.jpg","img/leiden-3.jpg","img/leiden-4.jpg"],
+   summary:"Half-day excursion: the Netherlands' oldest botanical garden, quiet canals and a working windmill — then back to The Hague for a free afternoon.",
+   whatYouDo:[
+    "Train from Den Haag HS to Leiden Centraal (about 13 minutes), then walk into the old centre.",
+    "Hortus botanicus Leiden: glasshouses, the systematic garden and trees planted centuries ago.",
+    "Walk Rapenburg and the Koornbrug, then spot Molen De Valk from the canal.",
+    "Lunch in the centre and take an early-afternoon train back; the rest of the day is free in The Hague."
+   ],
+   meals:"$42/day: breakfast in The Hague, lunch in Leiden, dinner back in The Hague; the free afternoon leaves time for a supermarket dinner.",
+   budgeted:[
+    "Return NS Intercity train from Den Haag HS (2 × €4.90) — $11",
+    "Hortus botanicus adult ticket (€14.75) — $16",
+    "No local transit needed — the centre is walkable"
+   ],
+   budgetUsd:27,
+   transport:{mode:"Intercity train",label:"NS Intercity to Leiden Centraal",minutes:13,roundTripUsd:11,note:"$11 return from Den Haag HS; town is walkable"},
+   tips:[
+    "Hortus opens at 09:00 and closes at 18:00 through 20 September; go early.",
+    "Student and online rates exist, but eligibility varies; the budget uses the full €14.75 adult price.",
+    "Free afternoon idea: Scheveningen beach, a Hague brown café, or an early pack for departure."
+   ]
+  },
+  {
+   id:"utrecht",name:"Utrecht",region:"Utrecht",kind:"full",ll:[52.0907,5.1214],days:[9],
+   photos:["img/utrecht-1.jpg","img/utrecht-2.jpg","img/utrecht-3.jpg","img/utrecht-4.jpg"],
+   summary:"Canals with wharf-cellars, cosy streets and the Dom Tower — a relaxed weekday city day.",
+   whatYouDo:[
+    "NS Intercity from Den Haag Centraal to Utrecht Centraal (about 41 minutes).",
+    "Join the guided Dom Tower climb: 465 steps and the best rooftop view in the city.",
+    "Walk the Oudegracht and its lower wharf-cellars; have coffee or lunch at a canal-side café.",
+    "Free time in the old centre, plus an optional exterior look at the Rietveld Schröder House."
+   ],
+   meals:"$42/day: breakfast in The Hague, lunch at the Oudegracht, dinner back in The Hague or near Utrecht Centraal.",
+   budgeted:[
+    "Return NS Intercity train (2 × €14.70) — $32",
+    "Local bus/tram allowance — $6",
+    "Dom Tower regular guided staircase tour, adult (€15.50) — $17"
+   ],
+   budgetUsd:55,
+   transport:{mode:"Intercity train",label:"NS Intercity to Utrecht Centraal",minutes:41,roundTripUsd:38,note:"$32 return train + $6 local transit"},
+   tips:[
+    "Book the Dom Tower time slot online; the climb is guided and leaves in groups.",
+    "No large bags up the tower — free lockers are provided.",
+    "Rietveld Schröder House interior visits need a separate pre-booked ticket; not in this budget."
+   ]
+  },
+  {
+   id:"schiphol",name:"Schiphol Airport",region:"North Holland",kind:"airport",ll:[52.3105,4.7683],days:[1,10],
+   photos:["img/schiphol-1.jpg","img/schiphol-2.jpg","img/schiphol-3.jpg"],
+   summary:"Arrival and departure gateway: direct NS trains link Schiphol with The Hague in about 36 minutes.",
+   whatYouDo:[
+    "Day 1: land, clear passport control, buy an NS e-ticket or tap in with a contactless card, and take the train to The Hague.",
+    "Day 10: train back to Schiphol with at least 3 hours before your flight; check in and drop bags.",
+    "Buy groceries or a SIM/eSIM at the airport only if you still need them; The Hague is cheaper for snacks."
+   ],
+   meals:"$42/day: the Day 1 dinner is the welcome dinner in The Hague; Day 10 keeps the normal meal allowance for airport or station food.",
+   budgeted:[
+    "Return NS airport train (2 × €11.10) — $24",
+    "No local transit needed — the station is under the terminal"
+   ],
+   budgetUsd:24,
+   transport:{mode:"Airport train",label:"NS train to Amsterdam Airport Schiphol",minutes:36,roundTripUsd:24,note:"2 × €11.10 = $24 return"},
+   tips:[
+    "Direct trains run between Schiphol and Den Haag Centraal; check the board for the next departure.",
+    "A contactless debit/credit card or NS e-ticket works; keep enough time for luggage.",
+    "International flights, visa and insurance are outside the $1,081 ground budget."
+   ]
+  }
+ ],
+ days:[
+  {n:1,date:"Mon 6 Sep",placeId:"the-hague",title:"Land at Schiphol & settle into The Hague",blocks:[
+   {when:"Morning",text:"Land at Amsterdam Airport Schiphol; clear passport control and collect your bags."},
+   {when:"Midday",text:"Take the NS train to Den Haag Centraal (about 36 min) and check into the Hague hostel."},
+   {when:"Afternoon",text:"Supermarket run for breakfast and snacks, then an orientation walk around Binnenhof and Hofvijver, Grote Markt and the Passage."},
+   {when:"Evening",text:"Welcome dinner together in the city centre — inside the $42 meal allowance."}
+  ],mealsNote:"All meals inside the $42 daily allowance; the welcome dinner is not an extra charge.",transportNote:"Airport train one way: $12 budgeted today. The $25 local transit allowance covers the class-week tram/bus rides.",budgetUsd:92},
+  {n:2,date:"Tue 7 Sep",placeId:"the-hague",title:"ISS class day 1",blocks:[
+   {when:"Morning",text:"ISS class day 1 at Kortenaerkade 12. Bring ID, a water bottle and a notebook."},
+   {when:"Midday",text:"Lunch near campus, then classes continue."},
+   {when:"After class",text:"Free time: walk along the canal or rest off jet lag."},
+   {when:"Evening",text:"Cook together or eat out; keep dinner to about $19."}
+  ],mealsNote:"Breakfast at the hostel or supermarket, lunch near ISS, dinner in the city — $42 total.",transportNote:"Tram/bus to ISS from the local transit allowance.",budgetUsd:85},
+  {n:3,date:"Wed 8 Sep",placeId:"the-hague",title:"ISS class day 2 + old centre walk",blocks:[
+   {when:"Morning",text:"ISS class day 2."},
+   {when:"After class",text:"Walk Binnenhof and Hofvijver exterior, Grote Markt and the Passage; the Binnenhof itself is under renovation."},
+   {when:"Evening",text:"Free evening — try a Dutch brown café or cook at the hostel."}
+  ],mealsNote:"$42 meal allowance.",transportNote:"Local tram/bus allowance to ISS.",budgetUsd:85},
+  {n:4,date:"Thu 9 Sep",placeId:"the-hague",title:"ISS class day 3 + Mauritshuis evening",blocks:[
+   {when:"Morning",text:"ISS class day 3."},
+   {when:"After class",text:"Mauritshuis: use the standard ticket budgeted here. The museum is open until 18:00; EU residents can ask about the €4 after-4pm rate (ticket office 16:00–17:30)."},
+   {when:"Evening",text:"Dinner in the city centre."}
+  ],mealsNote:"$42 meal allowance.",transportNote:"Local tram/bus allowance to ISS and the museum.",budgetUsd:110},
+  {n:5,date:"Fri 10 Sep",placeId:"the-hague",title:"ISS class day 4 + free evening",blocks:[
+   {when:"Morning",text:"ISS class day 4."},
+   {when:"After class",text:"Finish classes, swap notes and take a group photo."},
+   {when:"Evening",text:"Optional group dinner — inside the normal $19 dinner allowance, not an extra charge."}
+  ],mealsNote:"$42 meal allowance; the group dinner is part of it.",transportNote:"Local tram/bus allowance to ISS.",budgetUsd:85},
+  {n:6,date:"Sat 11 Sep",placeId:"amsterdam",title:"Amsterdam: Rijksmuseum, canals & cruise",blocks:[
+   {when:"Early",text:"Train from Den Haag Centraal to Amsterdam Centraal (about 55 min)."},
+   {when:"Morning",text:"Rijksmuseum timed slot; allow 2–3 hours for the Golden Age galleries."},
+   {when:"Afternoon",text:"Lunch in the Jordaan, then a one-hour canal cruise and a wander through the canal ring."},
+   {when:"Evening",text:"Casual dinner, then the train back to The Hague."}
+  ],mealsNote:"Breakfast on the go, lunch in the Jordaan, dinner in Amsterdam — all inside $42.",transportNote:"Return Intercity $33 + $10 local tram/metro; the hotel is in The Hague.",budgetUsd:183},
+  {n:7,date:"Sun 12 Sep",placeId:"rotterdam",title:"Rotterdam: Markthal, Cube Houses & Euromast",blocks:[
+   {when:"Morning",text:"Train from Den Haag HS to Rotterdam Centraal (about 21 min), then metro/tram to Blaak and Markthal."},
+   {when:"Midday",text:"Lunch from the Markthal stalls, then Kijk-Kubus (open daily 11:00–17:00)."},
+   {when:"Afternoon",text:"Euromast observation decks, then walk the waterfront and Erasmusbrug."},
+   {when:"Evening",text:"Dinner near Oude Haven, then train back to The Hague."}
+  ],mealsNote:"$42 meal allowance: breakfast in The Hague, market lunch, casual dinner.",transportNote:"Return Intercity from Den Haag HS $13 + $9 local metro/tram.",budgetUsd:128},
+  {n:8,date:"Mon 13 Sep",placeId:"leiden",title:"Leiden half-day → free afternoon in The Hague",blocks:[
+   {when:"Early",text:"Train from Den Haag HS to Leiden Centraal (about 13 min)."},
+   {when:"Morning",text:"Hortus botanicus Leiden from opening, then walk Rapenburg and the Koornbrug."},
+   {when:"Midday",text:"Lunch in Leiden, then an early-afternoon train back to The Hague."},
+   {when:"Afternoon & evening",text:"Free time in The Hague: Scheveningen beach, a café, or packing. Dinner is yours to choose."}
+  ],mealsNote:"$42 meal allowance: lunch in Leiden, breakfast and dinner in The Hague.",transportNote:"Return Intercity from Den Haag HS $11 + $5 Hague local transit for the free afternoon.",budgetUsd:114},
+  {n:9,date:"Tue 14 Sep",placeId:"utrecht",title:"Utrecht: Dom Tower & Oudegracht",blocks:[
+   {when:"Morning",text:"Intercity from Den Haag Centraal to Utrecht Centraal (about 41 min)."},
+   {when:"Late morning",text:"Guided Dom Tower climb: 465 steps, about one hour, with a rooftop view."},
+   {when:"Afternoon",text:"Oudegracht wharf-cellars, lunch and free time in the old centre."},
+   {when:"Evening",text:"Dinner, then the train back to The Hague."}
+  ],mealsNote:"$42 meal allowance: breakfast in The Hague, lunch in Utrecht, dinner back in The Hague or near the station.",transportNote:"Return Intercity $32 + $6 local bus/tram.",budgetUsd:140},
+  {n:10,date:"Wed 15 Sep",placeId:"schiphol",title:"Depart from Amsterdam Airport Schiphol",blocks:[
+   {when:"Morning",text:"Check out and take the NS train to Schiphol (about 36 min). Arrive at least 3 hours before your flight."},
+   {when:"Midday",text:"Check in, bag drop and security; lunch at the airport."},
+   {when:"Afternoon",text:"Flight home. Safe travels!"}
+  ],mealsNote:"Breakfast in The Hague, lunch at the airport — inside the $42 allowance.",transportNote:"Airport train return leg: $12 budgeted today.",budgetUsd:59}
+ ],
+ rail:{
+  "The Hague>Schiphol":[[52.0807,4.3125],[52.0806,4.3245],[52.0785,4.3440],[52.0675,4.3595],[52.0775,4.3860],[52.1260,4.4320],[52.1663,4.4823],[52.2145,4.5160],[52.2600,4.6220],[52.2935,4.6970],[52.3105,4.7683]],
+  "The Hague>Amsterdam":[[52.0807,4.3125],[52.0806,4.3245],[52.0785,4.3440],[52.0675,4.3595],[52.0775,4.3860],[52.1260,4.4320],[52.1663,4.4823],[52.2145,4.5160],[52.2600,4.6220],[52.2935,4.6970],[52.3105,4.7683],[52.3515,4.8335],[52.3885,4.8375],[52.3791,4.9003],[52.3710,4.8940]],
+  "The Hague>Rotterdam":[[52.0807,4.3125],[52.0750,4.3170],[52.0697,4.3220],[52.0520,4.3370],[52.0395,4.3410],[52.0048,4.3567],[51.9215,4.3920],[51.9244,4.4777],[51.9200,4.4890]],
+  "The Hague>Leiden":[[52.0807,4.3125],[52.0750,4.3170],[52.0697,4.3220],[52.0785,4.3440],[52.0675,4.3595],[52.0775,4.3860],[52.1260,4.4320],[52.1663,4.4823],[52.1586,4.4907]],
+  "The Hague>Utrecht":[[52.0807,4.3125],[52.0806,4.3245],[52.0785,4.3440],[52.0675,4.3595],[52.0435,4.3770],[52.0480,4.4620],[52.0180,4.7050],[52.0855,4.8840],[52.0894,5.1100],[52.0907,5.1214]]
+ },
+ budget:{
+  categories:[
+   {key:"accommodation",label:"Accommodation",items:[
+    {label:"Hague hostel bed",detail:"9 nights × $30 per student — allowance set by the organiser, not yet booked",amountUsd:270}
+   ],totalUsd:270},
+   {key:"meals",label:"Meals & catering",items:[
+    {label:"Breakfast",detail:"10 days × $7 — supermarket or simple hostel breakfast",amountUsd:70},
+    {label:"Lunch",detail:"10 days × $12 — sandwich, café lunch or packed lunch",amountUsd:120},
+    {label:"Dinner",detail:"10 days × $19 — casual restaurant, takeaway or group kitchen; includes the welcome dinner",amountUsd:190},
+    {label:"Snacks & water",detail:"10 days × $4 — coffee, fruit and a refillable water bottle",amountUsd:40}
+   ],totalUsd:420},
+   {key:"transport",label:"Transport",items:[
+    {label:"Airport train return",detail:"2 × €11.10 Schiphol ↔ Den Haag Centraal, about 36 min",amountUsd:24},
+    {label:"The Hague local transit",detail:"About 10 tram/bus rides for ISS and the city — allowance",amountUsd:25},
+    {label:"Amsterdam",detail:"Return Intercity $33 (2 × €15.30) + $10 local tram/metro",amountUsd:43},
+    {label:"Rotterdam",detail:"Return Intercity from Den Haag HS $13 (2 × €6.20) + $9 local metro/tram",amountUsd:22},
+    {label:"Leiden",detail:"Return Intercity from Den Haag HS $11 (2 × €4.90); the centre is walkable",amountUsd:11},
+    {label:"Utrecht",detail:"Return Intercity $32 (2 × €14.70) + $6 local bus/tram",amountUsd:38}
+   ],totalUsd:163},
+   {key:"activities",label:"Activities & tickets",items:[
+    {label:"The Hague — Mauritshuis",detail:"Standard adult €21 = $23. The €4 after-4pm rate is for EU residents only and is an optional saving, not counted.",amountUsd:23},
+    {label:"Amsterdam — Rijksmuseum + canal cruise",detail:"Rijksmuseum 2027 adult €26.50 ($29) + one-hour canal cruise up to €20 ($22)",amountUsd:51},
+    {label:"Rotterdam — Euromast + Kijk-Kubus",detail:"Euromast general €17.50 ($19) + Kijk-Kubus €3.50 ($4)",amountUsd:23},
+    {label:"Leiden — Hortus botanicus",detail:"Adult €14.75 ($16); canals, Koornbrug and windmill exterior are free",amountUsd:16},
+    {label:"Utrecht — Dom Tower",detail:"Regular guided staircase tour, adult €15.50 ($17)",amountUsd:17}
+   ],totalUsd:130}
+  ],
+  subtotalUsd:983,
+  contingencyUsd:98,
+  totalUsd:1081,
+  dayShareOfContingency:98,
+  exclusions:[
+   "International flights to and from Amsterdam — fares vary by departure city and booking date",
+   "Schengen visa fees, travel insurance and airport transfers at home",
+   "Personal shopping, souvenirs, drinks beyond the meal allowance, laundry and extra snacks",
+   "Optional extras: Anne Frank House, Rietveld Schröder House interior, extra museums and taxis"
+  ],
+  notes:[
+   "Budgeted (estimate), not prepaid: nothing here is booked or paid by the organiser. Each student spends these amounts themselves.",
+   "Prices checked 15 December 2026 in EUR and converted at 1 EUR = 1.0754 USD (14 Dec 2026). Train fares are NS second-class 'from' prices.",
+   "Meals are planned at $42/day: supermarket breakfasts, casual lunches and dinners, including the welcome dinner. The optional Day 5 group dinner uses the normal dinner allowance.",
+   "The $30/night Hague hostel bed is an organiser allowance, not a confirmed rate. No hostel or neighbourhood has been booked.",
+   "Contingency is 10% of the planned ground costs, rounded to the nearest dollar: a cushion inside the total, not extra spending money.",
+   "Keukenhof Gardens is closed in September (2027 season: 18 March – 9 May), so the half-day excursion is Leiden instead.",
+   "Check opening hours and book timed tickets (Rijksmuseum, canal cruise, Dom Tower) before you travel."
+  ]
+ },
+ credits:[
+  {file:"the-hague-1.jpg",title:"Het verlichte Binnenhof met Hofvijver bij avond",author:"MatteoNL97",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Het_verlichte_Binnenhof_met_Hofvijver_bij_avond.jpg"},
+  {file:"the-hague-2.jpg",title:"Den Haag Skyline 1",author:"Zairon",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Den_Haag_Skyline_1.jpg"},
+  {file:"the-hague-3.jpg",title:"Friedenspalast Den Haag (100MP)",author:"Thomas Wolf, www.foto-tw.de",license:"CC BY-SA 3.0 de",sourceUrl:"https://commons.wikimedia.org/wiki/File:Friedenspalast_Den_Haag_(100MP).jpg"},
+  {file:"the-hague-4.jpg",title:"Den Haag Scheveningen Pier 32",author:"Zairon",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Den_Haag_Scheveningen_Pier_32.jpg"},
+  {file:"amsterdam-1.jpg",title:"Amsterdam Canal Houses (Unsplash)",author:"Kaci Baum",license:"CC0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Amsterdam_Canal_Houses_(Unsplash).jpg"},
+  {file:"amsterdam-2.jpg",title:"Colorful canal houses at golden hour in Damrak avenue Amsterdam the Netherlands",author:"Basile Morin",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Colorful_canal_houses_at_golden_hour_in_Damrak_avenue_Amsterdam_the_Netherlands.jpg"},
+  {file:"amsterdam-3.jpg",title:"South facade of the Rijksmuseum Amsterdam (DSCF0528)",author:"Trougnouf (Benoit Brummer)",license:"CC BY 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:South_facade_of_the_Rijksmuseum_Amsterdam_(DSCF0528).jpg"},
+  {file:"amsterdam-4.jpg",title:"Toeristenboot Amsterdam",author:"Vitaly Volkov",license:"CC BY 2.5",sourceUrl:"https://commons.wikimedia.org/wiki/File:Toeristenboot_Amsterdam.JPG"},
+  {file:"rotterdam-1.jpg",title:"Markthal Rotterdam 2024-12-02",author:"Andy Li",license:"CC0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Markthal_Rotterdam_2024-12-02.jpg"},
+  {file:"rotterdam-2.jpg",title:"Cube houses (DSC 3076)",author:"Trougnouf (Benoit Brummer)",license:"CC BY 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Cube_houses_(DSC_3076).jpg"},
+  {file:"rotterdam-3.jpg",title:"Rotterdam euromast",author:"F.Eveleens",license:"CC BY-SA 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Rotterdam_euromast.jpg"},
+  {file:"rotterdam-4.jpg",title:"A view of Rotterdam, taken from the roof of the Maassilo, Rotterdam, The Netherlands",author:"Rob Oo",license:"CC BY 2.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:A_view_of_Rotterdam,_taken_from_the_roof_of_the_Maassilo,_Rotterdam,_The_Netherlands.jpg"},
+  {file:"leiden-1.jpg",title:"Hortus Botanicus Leiden - De Wintertuin",author:"Tubantia",license:"CC BY-SA 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Hortus_Botanicus_Leiden_-_De_Wintertuin.JPG"},
+  {file:"leiden-2.jpg",title:"Rapenburg Leiden Centrum",author:"Roger Veringmeier",license:"CC BY 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Rapenburg_Leiden_Centrum.jpg"},
+  {file:"leiden-3.jpg",title:"Leiden-Windmill-DeValk",author:"Erik Zachte",license:"CC BY-SA 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Leiden-Windmill-DeValk.JPG"},
+  {file:"leiden-4.jpg",title:"KorenBr2ALRotate",author:"PeteBobb",license:"CC BY-SA 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:KorenBr2ALRotate.jpg"},
+  {file:"utrecht-1.jpg",title:"DomTorenUtrechtNederland",author:"Massimo Catarinella",license:"CC BY 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:DomTorenUtrechtNederland.jpg"},
+  {file:"utrecht-2.jpg",title:"Utrecht Canals Aerial View - July 2006",author:"Diliff",license:"CC BY 2.5",sourceUrl:"https://commons.wikimedia.org/wiki/File:Utrecht_Canals_Aerial_View_-_July_2006.jpg"},
+  {file:"utrecht-3.jpg",title:"Utrecht (16295236803)",author:"Sebastiaan ter Burg",license:"CC BY 2.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Utrecht_(16295236803).jpg"},
+  {file:"utrecht-4.jpg",title:"Rietveld Schröderhuis HayKranen-20",author:"Husky",license:"CC BY 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Rietveld_Schr%C3%B6derhuis_HayKranen-20.JPG"},
+  {file:"schiphol-1.jpg",title:"AMS, Amsterdam Airport Schiphol, Luchthaven Schiphol, Flughafen Amsterdam Schiphol - panoramio (1)",author:"qwesy qwesy",license:"CC BY 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:AMS,_Amsterdam_Airport_Schiphol,_Luchthaven_Schiphol,_Flughafen_Amsterdam_Schiphol_-_panoramio_(1).jpg"},
+  {file:"schiphol-2.jpg",title:"Schiphol-plaza-ns",author:"Shirley de Jong",license:"CC BY-SA 2.5",sourceUrl:"https://commons.wikimedia.org/wiki/File:Schiphol-plaza-ns.jpg"},
+  {file:"schiphol-3.jpg",title:"Airport Amsterdam",author:"Jochen Sievert",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Airport_Amsterdam.jpg"}
+ ]
+};
+//==DATA-END==
+</script>
+</body></html>
