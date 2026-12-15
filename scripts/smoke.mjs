@@ -249,6 +249,7 @@ async function testPanels(b) {
   assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "show on map: closes the panel");
   assert(await b.waitFor("!!document.querySelector('.leaflet-popup .pop[data-place=\"leiden\"]')", 5000), "show on map: opens Leiden's popup");
   assert((await b.evalJs("document.querySelector('.mk-leiden')?.classList.contains('hl')")) === true, "show on map: highlights Leiden's marker");
+  assert(await b.waitFor("document.activeElement?.classList.contains('leaflet-popup')", 3000), "show on map: keyboard focus moves into the opened popup");
 
   // See Day 8 from the Leiden popup
   await b.click('.leaflet-popup .pop[data-place="leiden"] .see-day');
@@ -270,6 +271,19 @@ async function testPanels(b) {
   assert(await b.waitFor("document.getElementById('panel').classList.contains('open')", 3000), "panels: panel reopens after Escape");
   await b.click("#panel-close");
   assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "panels: close button closes the panel");
+
+  // Show on map focus + Escape dismisses the popup and returns focus to its marker
+  await b.navigate("/");
+  assert(await b.waitFor("document.querySelectorAll('#map .stop').length === 6", 8000), "focus flow: map ready");
+  await b.click("#view-itin");
+  await b.waitFor("document.querySelectorAll('#panel-body .day-card').length === 10", 3000);
+  await b.click('#panel-body .day-btn[data-day="8"]');
+  assert(await b.waitFor("!!document.querySelector('.leaflet-popup .pop[data-place=\"leiden\"]')", 5000), "focus flow: Show on map opens Leiden popup");
+  assert(await b.waitFor("document.activeElement?.classList.contains('leaflet-popup')", 3000), "focus flow: focus is inside the opened popup");
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+  await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+  assert(await b.waitFor("!document.querySelector('.leaflet-popup .pop[data-place=\"leiden\"]')", 3000), "focus flow: Escape closes the focused popup");
+  assert((await b.evalJs("document.activeElement?.classList.contains('mk-leiden')")) === true, "focus flow: focus returns to Leiden's marker after Escape");
 
   await b.navigate("/");
   assert(await b.waitFor("document.querySelectorAll('#map .stop').length === 6", 8000), "cdn guard: normal map still boots before blocked test");
@@ -320,8 +334,10 @@ async function testMobile(b) {
   assert(await b.waitFor("document.getElementById('legend-box').classList.contains('open') && getComputedStyle(document.getElementById('legend-body')).display !== 'none'", 2000), "mobile: legend expands from its toggle");
   const legendOpen = await b.evalJs("(() => { const r = document.querySelector('#legend-box').getBoundingClientRect(); return r.left >= 0 && r.right <= 390 && r.top >= 0; })()");
   assert(legendOpen, "mobile: expanded legend stays inside the viewport");
+  assert(await b.waitFor("getComputedStyle(document.querySelector('.leaflet-control-zoom')).visibility === 'hidden'", 2000), "mobile: expanded legend hides zoom instead of covering it");
   await b.click("#legend-box .legend-toggle");
   assert(await b.waitFor("getComputedStyle(document.getElementById('legend-body')).display === 'none'", 2000), "mobile: legend collapses again");
+  assert(await b.waitFor("getComputedStyle(document.querySelector('.leaflet-control-zoom')).visibility === 'visible'", 2000), "mobile: collapsing the legend makes zoom reachable again");
 
   // Bottom-sheet itinerary
   await b.click("#view-itin");
@@ -352,9 +368,39 @@ async function testMobile(b) {
   assert(b.exceptions.length === 0, `mobile: no page exceptions (${b.exceptions.join(" | ")})`);
 }
 
+async function testTablet(b) {
+  const hit = (sel) => b.evalJs(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const got = document.elementFromPoint(x, y); return got === el || el.contains(got); })()`);
+
+  await b.setViewport(768, 1024, false, 1);
+  await b.navigate("/");
+  assert(await b.waitFor("document.querySelectorAll('#map .stop').length === 6", 12000), "tablet 768: map renders");
+  await b.click("#view-itin");
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open')", 3000), "tablet 768: Itinerary opens");
+  await b.sleep(450);
+  assert((await b.evalJs("(() => { const b = document.getElementById('bar').getBoundingClientRect(), p = document.getElementById('panel').getBoundingClientRect(); return b.right <= p.left + 1; })()")) === true, "tablet 768: top bar shifts left of the open panel");
+  assert(await hit("#view-budget"), "tablet 768: Budget button stays clickable while Itinerary is open");
+  assert(await hit("#total-pill"), "tablet 768: budget pill stays clickable while Itinerary is open");
+  assert(await hit("#view-itin"), "tablet 768: Itinerary button stays clickable while open");
+  await b.click("#view-budget");
+  assert(await b.waitFor("document.getElementById('panel-title').textContent === 'Budget'", 3000), "tablet 768: Budget can be opened from the bar");
+  await b.sleep(350);
+  assert(await hit("#view-itin"), "tablet 768: Itinerary button stays clickable while Budget is open");
+
+  await b.setViewport(1024, 768, false, 1);
+  await b.navigate("/");
+  assert(await b.waitFor("document.querySelectorAll('#map .stop').length === 6", 12000), "tablet 1024: map renders");
+  await b.click("#view-itin");
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open')", 3000), "tablet 1024: Itinerary opens");
+  await b.sleep(450);
+  assert(await hit("#view-budget"), "tablet 1024: Budget button stays clickable while Itinerary is open");
+  assert(await hit("#total-pill"), "tablet 1024: budget pill stays clickable while Itinerary is open");
+  assert(b.exceptions.length === 0, `tablet: no page exceptions (${b.exceptions.join(" | ")})`);
+}
+
 await withBrowser(testMap);
 await withBrowser(testPanels);
 await withBrowser(testMobile, { width: 390, height: 844 });
+await withBrowser(testTablet, { width: 768, height: 1024 });
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
 if (failed.length) process.exit(1);

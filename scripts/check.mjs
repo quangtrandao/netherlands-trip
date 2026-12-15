@@ -206,6 +206,18 @@ const placeSum = round2(places.reduce((a, p) => a + (isNum(p.budgetUsd) ? p.budg
 const stopCosts = round2((catTotals.transport || 0) + (catTotals.activities || 0));
 if (placeSum !== stopCosts) fail(`sum of places[].budgetUsd ${placeSum} must equal transport + activities ${stopCosts}`);
 
+// Renderer and budgeted/tips prose must not freeze derived USD amounts.
+const outsideData = html.replace(marker[0], "");
+if (/\busd\(\s*\d/.test(outsideData)) fail("renderer must not call usd() with a numeric literal; derive amounts from TRIP");
+if (outsideData.includes("1 EUR = 1.0754")) fail("FX legend line must be derived from TRIP.fx, not hard-coded");
+for (const [pi, p] of places.entries()) {
+  for (const [field, list] of [["budgeted", p.budgeted], ["tips", p.tips]]) {
+    for (const s of list || []) {
+      if (/\$\d/.test(s)) fail(`TRIP.places[${pi}].${field} must not hard-code USD amounts; derive them from TRIP.budget ("${String(s).slice(0, 70)}")`);
+    }
+  }
+}
+
 if (problems.length) {
   console.error(`FAIL ${problems.length} problem(s):`);
   for (const p of problems) console.error(" - " + p);

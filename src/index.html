@@ -27,6 +27,8 @@ button{font:inherit}
 .skip{position:fixed;left:12px;top:-70px;z-index:3000;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:600;transition:top .15s ease}
 .skip:focus{top:10px}
 #bar{position:fixed;z-index:1200;top:12px;left:58px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;pointer-events:none}
+body.panel-open #bar{z-index:1400}
+@media (min-width:761px){body.panel-open #bar{right:454px}}
 .pill{pointer-events:auto;background:rgba(255,253,249,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(23,33,43,.08);border-radius:15px;box-shadow:var(--shadow)}
 .brand-pill{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 12px;min-height:48px}
 .brand-dot{width:11px;height:11px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 5px rgba(232,89,12,.16);flex:0 0 auto}
@@ -219,7 +221,8 @@ button{font:inherit}
  .pop{width:min(300px,calc(100vw - 42px))}
  body.popup-open .leaflet-top.leaflet-left,
  body.popup-open .leaflet-top.leaflet-right,
- body.popup-open .leaflet-bottom.leaflet-left{opacity:0;visibility:hidden;pointer-events:none}
+ body.popup-open .leaflet-bottom.leaflet-left,
+ body.legend-open .leaflet-top.leaflet-left{opacity:0;visibility:hidden;pointer-events:none}
  .leaflet-top.leaflet-left,.leaflet-top.leaflet-right,.leaflet-bottom.leaflet-left{transition:opacity .15s ease,visibility .15s ease}
 }
 @media (prefers-reduced-motion:reduce){
@@ -285,9 +288,9 @@ const TRIP={
    ],
    meals:"$42/day allowance: supermarket breakfast, lunch near ISS, dinner in the city. The Day 1 welcome dinner and optional Day 5 group dinner are inside this allowance.",
    budgeted:[
-    "9 nights in a Hague hostel bed, budgeted at $30/night ($270) — not yet booked",
-    "Mauritshuis standard adult ticket (€21) — $23",
-    "The Hague local tram/bus allowance — $25"
+    "9 nights in a Hague hostel bed — allowance set by the organiser, not yet booked",
+    "Mauritshuis standard adult ticket (€21)",
+    "The Hague local tram/bus allowance for ISS and the city"
    ],
    budgetUsd:48,transport:null,
    tips:[
@@ -309,10 +312,10 @@ const TRIP={
    ],
    meals:"$42/day: breakfast on the go or from a supermarket, lunch in the Jordaan, casual dinner before the train back.",
    budgeted:[
-    "Return NS Intercity train (2 × €15.30) — $33",
-    "Local tram/metro allowance — $10",
-    "Rijksmuseum 2027 adult ticket (€26.50) — $29",
-    "One-hour canal cruise (up to €20) — $22"
+    "Return NS Intercity train (2 × €15.30)",
+    "Local tram/metro allowance",
+    "Rijksmuseum 2027 adult ticket (€26.50)",
+    "One-hour canal cruise (up to €20)"
    ],
    budgetUsd:94,
    transport:{mode:"Intercity train",label:"NS Intercity to Amsterdam Centraal",minutes:55,roundTripUsd:43,note:"$33 return train + $10 local transit"},
@@ -334,10 +337,10 @@ const TRIP={
    ],
    meals:"$42/day: coffee or a stroopwafel snack at Markthal, lunch from the market stalls, casual dinner by Oude Haven.",
    budgeted:[
-    "Return NS Intercity train from Den Haag HS (2 × €6.20) — $13",
-    "Local metro/tram allowance — $9",
-    "Euromast general admission (€17.50) — $19",
-    "Kijk-Kubus entry (€3.50) — $4"
+    "Return NS Intercity train from Den Haag HS (2 × €6.20)",
+    "Local metro/tram allowance",
+    "Euromast general admission (€17.50)",
+    "Kijk-Kubus entry (€3.50)"
    ],
    budgetUsd:45,
    transport:{mode:"Intercity train",label:"NS Intercity to Rotterdam Centraal",minutes:25,roundTripUsd:22,note:"$13 return from Den Haag HS + $9 local transit"},
@@ -359,8 +362,8 @@ const TRIP={
    ],
    meals:"$42/day: breakfast in The Hague, lunch in Leiden, dinner back in The Hague; the free afternoon leaves time for a supermarket dinner.",
    budgeted:[
-    "Return NS Intercity train from Den Haag HS (2 × €4.90) — $11",
-    "Hortus botanicus adult ticket (€14.75) — $16",
+    "Return NS Intercity train from Den Haag HS (2 × €4.90)",
+    "Hortus botanicus adult ticket (€14.75)",
     "No local transit needed — the centre is walkable"
    ],
    budgetUsd:27,
@@ -383,9 +386,9 @@ const TRIP={
    ],
    meals:"$42/day: breakfast in The Hague, lunch at the Oudegracht, dinner back in The Hague or near Utrecht Centraal.",
    budgeted:[
-    "Return NS Intercity train (2 × €14.70) — $32",
-    "Local bus/tram allowance — $6",
-    "Dom Tower regular guided staircase tour, adult (€15.50) — $17"
+    "Return NS Intercity train (2 × €14.70)",
+    "Local bus/tram allowance",
+    "Dom Tower regular guided staircase tour, adult (€15.50)"
    ],
    budgetUsd:55,
    transport:{mode:"Intercity train",label:"NS Intercity to Utrecht Centraal",minutes:41,roundTripUsd:38,note:"$32 return train + $6 local transit"},
@@ -406,7 +409,7 @@ const TRIP={
    ],
    meals:"$42/day: the Day 1 dinner is the welcome dinner in The Hague; Day 10 keeps the normal meal allowance for airport or station food.",
    budgeted:[
-    "Return NS airport train (2 × €11.10) — $24",
+    "Return NS airport train (2 × €11.10)",
     "No local transit needed — the station is under the terminal"
    ],
    budgetUsd:24,
@@ -414,7 +417,7 @@ const TRIP={
    tips:[
     "Direct trains run between Schiphol and Den Haag Centraal; check the board for the next departure.",
     "A contactless debit/credit card or NS e-ticket works; keep enough time for luggage.",
-    "International flights, visa and insurance are outside the $1,081 ground budget."
+    "International flights, visa and insurance are outside this ground budget."
    ]
   }
  ],
@@ -568,10 +571,17 @@ const BADGES = { base: "BASE", full: "FULL DAY", half: "HALF DAY", airport: "AIR
 const STOP_COST_KIND = { base: "local transport + tickets", full: "transport + tickets", half: "transport + tickets", airport: "airport train return" };
 const RAIL_BY_ID = { schiphol: "The Hague>Schiphol", amsterdam: "The Hague>Amsterdam", rotterdam: "The Hague>Rotterdam", leiden: "The Hague>Leiden", utrecht: "The Hague>Utrecht" };
 const PLACE_BY_ID = Object.fromEntries(TRIP.places.map((p) => [p.id, p]));
+const BUDGET_ITEMS = TRIP.budget.categories.flatMap((c) => c.items.map((it) => ({ ...it, category: c.key })));
+const ACCOMMODATION_ITEM = BUDGET_ITEMS.find((it) => it.category === "accommodation") || { amountUsd: 0 };
+const LOCAL_TRANSIT_ITEM = BUDGET_ITEMS.find((it) => /local transit/i.test(it.label)) || { amountUsd: 0 };
 const markers = new Map();
 let map = null;
 let panelView = null;
 
+const usdExact = (v) => {
+  const n = Math.round((Number(v) || 0) * 100) / 100;
+  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+};
 function primaryDay(p) { return p.kind === "base" ? 4 : p.days[0]; }
 function barHeight() { return (document.getElementById("bar")?.offsetHeight || 62); }
 function syncBar() {
@@ -636,12 +646,13 @@ function placeCard(p) {
   d.dataset.place = p.id;
   const dayN = primaryDay(p);
   const context = p.kind === "base" ? "9 nights base" : p.kind === "airport" ? "arrival & departure" : "excursion from The Hague";
+  const nightly = TRIP.nights ? ACCOMMODATION_ITEM.amountUsd / TRIP.nights : 0;
   const stay = p.kind === "base"
-    ? `<div class="pop-sec"><h4>Stay</h4><p><b>Hague hostel bed</b> · $30/night × 9 nights = <b>${usd(270)}</b><br><span class="muted">Budget allowance — not yet booked. No hostel or neighbourhood has been chosen; directions use ISS and Den Haag Centraal/HS.</span></p></div>`
+    ? `<div class="pop-sec"><h4>Stay</h4><p><b>Hague hostel bed</b> · ${usdExact(nightly)}/night × ${TRIP.nights} nights = <b>${usd(ACCOMMODATION_ITEM.amountUsd)}</b><br><span class="muted">Budget allowance — not yet booked. No hostel or neighbourhood has been chosen; directions use ISS and Den Haag Centraal/HS.</span></p></div>`
     : "";
   const gettingThere = p.transport
     ? `<div class="pop-sec"><h4>Getting there</h4><p><b>${esc(p.transport.label)}</b> · ${p.transport.minutes} min each way<br><span class="muted">${esc(p.transport.note)} · ${usd(p.transport.roundTripUsd)} return (estimate)</span></p></div>`
-    : `<div class="pop-sec"><h4>Getting around</h4><p>Tram and bus rides are covered by the <b>${usd(25)}</b> local transit allowance. ISS is at Kortenaerkade 12; the exact route depends on the final hostel address.</p></div>`;
+    : `<div class="pop-sec"><h4>Getting around</h4><p>Tram and bus rides are covered by the <b>${usd(LOCAL_TRANSIT_ITEM.amountUsd)}</b> local transit allowance. ISS is at Kortenaerkade 12; the exact route depends on the final hostel address.</p></div>`;
   const tips = p.tips && p.tips.length
     ? `<div class="pop-sec"><h4>Good to know</h4><ul>${p.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
     : "";
@@ -667,11 +678,13 @@ function addLegend() {
   lg.onAdd = () => {
     const d = L.DomUtil.create("div", "legend");
     d.id = "legend-box";
-    d.innerHTML = `<button type="button" class="legend-toggle" aria-expanded="false" aria-controls="legend-body">Legend <span aria-hidden="true">▾</span></button><div class="legend-body" id="legend-body"><div class="legend-title">How to read the map</div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.intercity.color}"></i><span><b>NS Intercity</b> · day trip</span></div><div class="leg-row"><i class="sw dotted" style="border-color:${FAMILIES.airport.color}"></i><span><b>Airport train</b> · Schiphol transfers</span></div><div class="hint">Dashed = day trip · Dotted = airport transfer. Click a line or marker for photos, timing and costs.</div><div class="fx">Prices are estimates · checked Dec 2026 · 1 EUR = 1.0754 USD (14 Dec 2026)</div></div>`;
+    const fxLine = `Prices are estimates · checked Dec 2026 · 1 EUR = ${TRIP.fx.EUR} USD (${TRIP.fx.asOf})`;
+    d.innerHTML = `<button type="button" class="legend-toggle" aria-expanded="false" aria-controls="legend-body">Legend <span aria-hidden="true">▾</span></button><div class="legend-body" id="legend-body"><div class="legend-title">How to read the map</div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.intercity.color}"></i><span><b>NS Intercity</b> · day trip</span></div><div class="leg-row"><i class="sw dotted" style="border-color:${FAMILIES.airport.color}"></i><span><b>Airport train</b> · Schiphol transfers</span></div><div class="hint">Dashed = day trip · Dotted = airport transfer. Click a line or marker for photos, timing and costs.</div><div class="fx">${esc(fxLine)}</div></div>`;
     const btn = d.querySelector(".legend-toggle");
     if (btn) btn.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
       const open = d.classList.toggle("open");
+      document.body.classList.toggle("legend-open", open);
       btn.setAttribute("aria-expanded", String(open));
     });
     if (window.L && L.DomEvent) { L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); }
@@ -728,14 +741,24 @@ function mountMap() {
   return map;
 }
 
+function focusPopup() {
+  const doFocus = () => {
+    const pop = map && map._popup && map._popup.getElement ? map._popup.getElement() : document.querySelector(".leaflet-popup");
+    if (!pop) return;
+    pop.setAttribute("tabindex", "-1");
+    pop.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(() => requestAnimationFrame(doFocus));
+}
+
 function focusPlace(id, open = true) {
   const p = PLACE_BY_ID[id];
   const mk = markers.get(id);
   if (!p || !mk || !map) return;
   for (const m of markers.values()) m.getElement()?.classList.remove("hl");
   mk.getElement()?.classList.add("hl");
-  map.setView(p.ll, Math.max(map.getZoom(), 11), { animate: true });
-  if (open) mk.openPopup();
+  map.setView(p.ll, Math.max(map.getZoom(), 11), { animate: false });
+  if (open) { mk.openPopup(); focusPopup(); }
 }
 
 function renderItinerary() {
@@ -773,13 +796,14 @@ function openPanel(view, opts = {}) {
   body.innerHTML = view === "itinerary" ? renderItinerary() : renderBudget();
   panel.classList.add("open");
   panel.setAttribute("aria-hidden", "false");
+  document.body.classList.add("panel-open");
   document.getElementById("view-itin").setAttribute("aria-pressed", String(view === "itinerary"));
   document.getElementById("view-budget").setAttribute("aria-pressed", String(view === "budget"));
   body.querySelectorAll(".day-btn").forEach((btn) => btn.addEventListener("click", (e) => {
     e.preventDefault(); e.stopPropagation();
     const n = Number(btn.dataset.day);
     const day = TRIP.days.find((d) => d.n === n);
-    closePanel();
+    closePanel({ restoreFocus: false });
     if (day) focusPlace(day.placeId, true);
   }));
   body.scrollTop = 0;
@@ -796,16 +820,17 @@ function openPanel(view, opts = {}) {
   heading.focus({ preventScroll: true });
 }
 
-function closePanel() {
+function closePanel(opts = {}) {
   const panel = document.getElementById("panel");
   if (!panel || !panel.classList.contains("open")) return;
   panel.classList.remove("open");
   panel.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("panel-open");
   document.getElementById("view-itin").setAttribute("aria-pressed", "false");
   document.getElementById("view-budget").setAttribute("aria-pressed", "false");
   const focusId = panelView === "budget" ? "view-budget" : "view-itin";
   panelView = null;
-  document.getElementById(focusId)?.focus({ preventScroll: true });
+  if (opts.restoreFocus !== false) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 
 function initPanels() {
@@ -824,7 +849,14 @@ function initPanels() {
   });
   document.getElementById("panel-close").addEventListener("click", closePanel);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && panel.classList.contains("open")) closePanel();
+    if (e.key !== "Escape") return;
+    if (panel.classList.contains("open")) { closePanel(); return; }
+    if (map && map._popup) {
+      const el = map._popup.getElement ? map._popup.getElement() : null;
+      const place = el && el.querySelector(".pop") ? el.querySelector(".pop").dataset.place : null;
+      map.closePopup();
+      if (place) markers.get(place)?.getElement()?.focus({ preventScroll: true });
+    }
   });
   window.__openDay = (n) => openPanel("itinerary", { scrollDay: Number(n) });
 }
