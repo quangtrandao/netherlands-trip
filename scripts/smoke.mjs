@@ -160,11 +160,15 @@ async function testMap(b) {
   const totalPill = await b.evalJs("document.getElementById('total-pill')?.textContent || ''");
   assert(totalPill.includes("$2,926") && totalPill.includes("student"), `top bar: total pill shows $2,926 / student by default in English (got "${totalPill.trim()}")`);
   assert((await b.evalJs("!!document.getElementById('cur-vnd') || !!document.getElementById('cur-usd') || !!document.querySelector('.currency-switch')")) === false, "top bar: currency toggle is removed; currency follows language");
+  const logoEn = JSON.parse(await b.evalJs("JSON.stringify((() => { const p = document.querySelector('.logo-pill'); const i = document.getElementById('site-logo'); if (!p || !i) return null; const r = p.getBoundingClientRect(); return {src: i.getAttribute('src'), loaded: i.complete && i.naturalWidth > 0, left: r.left, right: r.right, top: r.top, w: r.width, h: r.height, innerWidth: window.innerWidth}; })())"));
+  assert(logoEn && logoEn.loaded && logoEn.src === "img/uebsite-logo-en.png" && logoEn.w > 60 && logoEn.h > 20, "logo: UEB-SITE logo loads in the top bar (English variant)");
+  assert(logoEn.right >= logoEn.innerWidth - 30 && logoEn.left > logoEn.innerWidth / 2 && logoEn.top < 80, `logo: sits in the upper-right corner (right ${Math.round(logoEn.right)} of ${logoEn.innerWidth}, top ${Math.round(logoEn.top)})`);
 
   // Language switch: translates the whole map experience to Vietnamese
   assert((await b.evalJs("document.getElementById('lang-en')?.getAttribute('aria-pressed')")) === "true" && (await b.evalJs("document.getElementById('lang-vi')?.getAttribute('aria-pressed')")) === "false", "language switch: EN is selected by default");
   assert(await b.click("#lang-vi"), "language switch: VI button exists");
   assert(await b.waitFor("document.documentElement.lang === 'vi' && (document.getElementById('total-pill')?.textContent || '').includes('76.956.808 ₫')", 3000), "language switch: VI sets lang=vi and Vietnamese number formatting");
+  assert(await b.waitFor("(() => { const i = document.getElementById('site-logo'); return i && i.getAttribute('src') === 'img/uebsite-logo-vi.png' && i.complete && i.naturalWidth > 0; })()", 3000), "logo: switches to the Vietnamese UEB-SITE lockup in VI mode");
   assert((await b.evalJs("document.getElementById('title')?.textContent")) === "Study Tour Hà Lan" && (await b.evalJs("document.title")).includes("Study Tour Hà Lan"), "language switch: page and top-bar title are translated");
   assert((await b.evalJs("document.getElementById('dates')?.textContent")) === "6–15 tháng 9, 2027 · 9 đêm tại The Hague", "language switch: dates line is translated");
   assert((await b.evalJs("document.getElementById('view-itin')?.textContent")) === "Hành trình" && (await b.evalJs("document.getElementById('view-budget')?.textContent")) === "Ngân sách" && (await b.evalJs("document.getElementById('view-about')?.textContent")) === "Về ISS", "language switch: view buttons become Hành trình / Ngân sách / Về ISS");
@@ -178,6 +182,7 @@ async function testMap(b) {
   await b.sleep(150);
   await b.click("#lang-en");
   assert(await b.waitFor("document.documentElement.lang === 'en' && (document.getElementById('view-itin')?.textContent || '') === 'Itinerary' && (document.getElementById('total-pill')?.textContent || '').includes('$2,926')", 3000), "language switch: switching back to EN restores English and USD currency");
+  assert(await b.waitFor("(() => { const i = document.getElementById('site-logo'); return i && i.getAttribute('src') === 'img/uebsite-logo-en.png' && i.complete && i.naturalWidth > 0; })()", 3000), "logo: switches back to the English UEB-SITE lockup in EN mode");
   const legendEn = await b.evalJs("document.querySelector('.legend')?.textContent || ''");
   assert(legendEn.includes("How to read the map") && legendEn.includes("Mandatory: The Hague, Amsterdam, Rotterdam"), "language switch: legend returns to English");
 
@@ -440,6 +445,8 @@ async function testMobile(b) {
   assert((await b.evalJs("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")) <= 390, "mobile: no horizontal overflow at 390px");
   const pillsInside = await b.evalJs("[...document.querySelectorAll('#bar .pill')].every(el => { const r = el.getBoundingClientRect(); return r.left >= -1 && r.right <= 391 && r.width > 0; })");
   assert(pillsInside, "mobile: every top-bar pill stays inside the 390px viewport");
+  const mLogo = JSON.parse(await b.evalJs("JSON.stringify((() => { const p = document.querySelector('.logo-pill'); const i = document.getElementById('site-logo'); const r = p.getBoundingClientRect(); const b = document.getElementById('bar').getBoundingClientRect(); return {right:r.right,left:r.left,top:r.top,w:r.width,h:r.height,barBottom:b.bottom,loaded:i.complete&&i.naturalWidth>0,src:i.getAttribute('src')}; })())"));
+  assert(mLogo.loaded && mLogo.src === "img/uebsite-logo-en.png" && mLogo.w > 40 && mLogo.right <= 390 && mLogo.right >= 370 && mLogo.top >= mLogo.barBottom && mLogo.top < mLogo.barBottom + 24, `mobile: UEB-SITE logo sits in the upper-right below the top bar (right ${Math.round(mLogo.right)}, top ${Math.round(mLogo.top)}, bar bottom ${Math.round(mLogo.barBottom)})`);
   const ctrlRects = await b.evalJs(`JSON.stringify((() => {
     const r = s => { const el = document.querySelector(s); if (!el) return null; const b = el.getBoundingClientRect(); return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width,height:b.height}; };
     return {bar:r('#bar'), layers:r('.leaflet-control-layers'), zoom:r('.leaflet-control-zoom'), legend:r('.legend')};

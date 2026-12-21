@@ -59,6 +59,7 @@ Figures are **Budgeted (estimate)** from the 15 December 2026 programme budget (
 - **Photos:** 10 photos each for The Hague, Amsterdam and Rotterdam; 4 each for Leiden and Utrecht; 3 for Schiphol; plus **6 ISS campus photos** in a carousel at the top of the About ISS window (47 locally stored, credited Wikimedia Commons photos). City-card photos show 10 at a time.
 - **Itinerary:** ten day cards; the optional days (8 and 9) are green cards with green alternative option cards, each with Morning / Afternoon / Evening back in The Hague.
 - **Budget:** total hero, programme costs vs fees & reserve, category bars, expandable line items, the day-by-day table, exclusions, notes and photo credits. Fees & reserve appears as one combined flat row (30,275,508 ₫ / $1,151) without showing its internal breakdown. Use **EN / VI** in the top bar; the currency switches with the language (EN → USD, VI → VND).
+- **Branding:** the UEB-SITE logo sits in the upper-right corner of the app and switches between the English and Vietnamese lockups with the language toggle (`src/img/uebsite-logo-en.png` / `uebsite-logo-vi.png`).
 - **No internet?** The map needs Leaflet and map tiles from the internet. If Leaflet cannot load, the page shows a fallback and the itinerary/budget panels still work.
 
 ## Project structure

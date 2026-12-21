@@ -91,6 +91,13 @@ for (const f of imgFiles) {
   if (!creditsByFile.has(f)) fail(`src/img/${f}: missing TRIP.credits entry`);
 }
 
+// --- Brand logos (top-right UEB-SITE logo, EN and VI variants) ---
+for (const f of ["uebsite-logo-en.png", "uebsite-logo-vi.png"]) {
+  const p = resolve(imgDir, f);
+  if (!existsSync(p)) fail(`src/img/${f}: UEB-SITE logo asset missing`);
+  else if (readFileSync(p).length < 10000) fail(`src/img/${f}: logo file looks too small`);
+}
+
 // --- Places ---
 const places = Array.isArray(TRIP.places) ? TRIP.places : [];
 if (places.length !== 6) fail(`TRIP.places must have 6 entries (got ${places.length})`);
@@ -377,6 +384,7 @@ if (!/id="view-about"/.test(outsideData) || !/renderAbout/.test(outsideData)) fa
 if (!/id="lang-vi"/.test(outsideData) || !/setLanguage/.test(outsideData)) fail("renderer must include the EN/VI language switch");
 if (!/budget-cat-static/.test(outsideData)) fail("renderer must render the merged Fees & reserve row without a breakdown");
 if (!/about-car/.test(outsideData) || !/about-car \.trk/.test(outsideData)) fail("About ISS panel must render the 6-photo campus gallery carousel");
+if (!/id="site-logo"/.test(outsideData) || !/uebsite-logo-vi\.png/.test(outsideData)) fail("UEB-SITE logo must render in the top-right corner and switch with language");
 
 if (problems.length) {
   console.error(`FAIL ${problems.length} problem(s):`);
