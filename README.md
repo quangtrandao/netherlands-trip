@@ -55,8 +55,8 @@ Figures are **Budgeted (estimate)** from the 15 December 2026 programme budget (
 
 - **Map:** Clean CARTO Voyager is the default and only base layer; the floating layer switcher was removed. Click any marker or rail line for a 40%-larger card with photos, what you'll do, getting there, meals, what is budgeted, and a link to that day.
   - Mandatory routes are red; **optional suggestions (Leiden, Utrecht) are green** with green dashed markers.
-- **About ISS:** the third top-bar option next to Budget opens the same floating panel with ISS documentation: what the International Institute of Social Studies is (part of Erasmus University Rotterdam), a campus photo of Kortenaerkade 12, quick facts, a history timeline (1952 → today), the core MA in Development Studies curriculum (the three Block 1 courses, elective pathways, 20 EC thesis), ISS programmes, study-tour focus and official iss.nl sources. The `TRIP.iss` data object in `src/index.html` drives the panel.
-- **Photos:** 10 photos each for The Hague, Amsterdam and Rotterdam; 4 each for Leiden and Utrecht; 3 for Schiphol; plus the ISS campus photo (42 locally stored, credited Wikimedia Commons photos). City-card photos show 10 at a time.
+- **About ISS:** the third top-bar option next to Budget opens the same floating panel with ISS documentation: what the International Institute of Social Studies is (part of Erasmus University Rotterdam), a six-photo carousel of the Kortenaerkade 12 campus, quick facts, a history timeline (1952 → today), the core MA in Development Studies curriculum (the three Block 1 courses, elective pathways, 20 EC thesis), ISS programmes, study-tour focus and official iss.nl sources. The `TRIP.iss` data object in `src/index.html` drives the panel.
+- **Photos:** 10 photos each for The Hague, Amsterdam and Rotterdam; 4 each for Leiden and Utrecht; 3 for Schiphol; plus **6 ISS campus photos** in a carousel at the top of the About ISS window (47 locally stored, credited Wikimedia Commons photos). City-card photos show 10 at a time.
 - **Itinerary:** ten day cards; the optional days (8 and 9) are green cards with green alternative option cards, each with Morning / Afternoon / Evening back in The Hague.
 - **Budget:** total hero, programme costs vs fees & reserve, category bars, expandable line items, the day-by-day table, exclusions, notes and photo credits. Fees & reserve appears as one combined flat row (30,275,508 ₫ / $1,151) without showing its internal breakdown. Use **EN / VI** in the top bar; the currency switches with the language (EN → USD, VI → VND).
 - **No internet?** The map needs Leaflet and map tiles from the internet. If Leaflet cannot load, the page shows a fallback and the itinerary/budget panels still work.
@@ -67,7 +67,7 @@ Figures are **Budgeted (estimate)** from the 15 December 2026 programme budget (
 netherlands-trip/
 ├─ src/
 │  ├─ index.html         # the whole app: inline CSS, TRIP data, vanilla JS renderer
-│  └─ img/               # 42 local Wikimedia Commons photos (resized, credited)
+│  └─ img/               # 47 local Wikimedia Commons photos (resized, credited)
 ├─ scripts/
 │  ├─ check.mjs          # dependency-free data, budget and asset validator
 │  └─ smoke.mjs          # headless Edge/Chrome CDP smoke tests (desktop + mobile)

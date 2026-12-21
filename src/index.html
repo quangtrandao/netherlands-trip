@@ -175,8 +175,11 @@ body.panel-open #bar{z-index:1400}
 .opt-blocks .when{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--green-dark);padding-top:2px}
 .opt-tag{display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);vertical-align:1px}
 .about-hero{position:relative;border-radius:18px;overflow:hidden;background:#17212b;margin-bottom:8px;box-shadow:0 8px 24px rgba(23,33,43,.12)}
-.about-hero img{display:block;width:100%;height:220px;object-fit:cover}
-.about-hero .cap{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 11px;background:linear-gradient(180deg,rgba(13,22,32,0),rgba(13,22,32,.84));color:#fff}
+.about-hero img{display:block;width:100%;height:224px;object-fit:cover}
+.about-hero .cap{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 11px;background:linear-gradient(180deg,rgba(13,22,32,0),rgba(13,22,32,.84));color:#fff;pointer-events:none;z-index:2}
+.about-hero .ct{top:10px;right:10px;bottom:auto}
+.about-hero .nv{z-index:3}
+.about-hero .car .none,.about-hero .none{height:100%}
 .about-hero .cap b{display:block;font-family:var(--font-display);font-size:19px;line-height:1.1;letter-spacing:-.2px}
 .about-hero .cap span{display:block;font-size:10.5px;opacity:.86;margin-top:3px}
 .about-credit{font-size:10px;color:var(--muted);margin:0 0 12px;line-height:1.4}
@@ -204,7 +207,7 @@ body.panel-open #bar{z-index:1400}
 .about-focus{margin-top:10px;border:1px solid var(--green-line);background:var(--green-soft);border-radius:12px;padding:10px 11px;font-size:11.5px;line-height:1.46;color:#23402c}
 .about-focus b{color:var(--green-dark)}
 .about-src{display:grid;gap:5px;margin:6px 0 0;font-size:11.5px;line-height:1.4}
-@media (max-width:760px){.about-hero img{height:190px}.about-facts{grid-template-columns:1fr}}
+@media (max-width:760px){.about-hero.car{height:190px}.about-hero img{height:190px}.about-facts{grid-template-columns:1fr}}
 .budget-hero{background:linear-gradient(145deg,#17212b,#26333f);color:#fff;border-radius:18px;padding:18px 18px 16px;margin-bottom:16px;position:relative;overflow:hidden}
 .budget-hero::after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(232,89,12,.55),rgba(232,89,12,0) 70%);pointer-events:none}
 .budget-hero .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.65;font-weight:700}
@@ -733,7 +736,8 @@ const VI={
  "Photo": "Ảnh",
  "Previous photo": "Ảnh trước",
  "Next photo": "Ảnh tiếp theo",
- "No picture yet": "Chưa có ảnh"
+ "No picture yet": "Chưa có ảnh",
+ "Photos: ": "Ảnh: "
 };
 const TRIP={
  "title": "Netherlands Study Trip",
@@ -2058,14 +2062,47 @@ const TRIP={
    "author": "OSeveno",
    "license": "CC BY-SA 3.0",
    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img05.jpg"
+  },
+  {
+   "file": "iss-building-2.jpg",
+   "title": "Kortenaerkade 12, The Hague img01.jpg",
+   "author": "OSeveno",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img01.jpg"
+  },
+  {
+   "file": "iss-building-3.jpg",
+   "title": "Kortenaerkade 12, The Hague img02.jpg",
+   "author": "OSeveno",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img02.jpg"
+  },
+  {
+   "file": "iss-building-4.jpg",
+   "title": "Kortenaerkade 12, The Hague img03.jpg",
+   "author": "OSeveno",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img03.jpg"
+  },
+  {
+   "file": "iss-building-5.jpg",
+   "title": "Den Haag - Kortenaerkade 12.JPG",
+   "author": "Rudolphous",
+   "license": "CC BY-SA 3.0 nl",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Den_Haag_-_Kortenaerkade_12.JPG"
+  },
+  {
+   "file": "iss-building-6.jpg",
+   "title": "DenHaag 14Kortenaerkade.jpg",
+   "author": "Voogd075",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:DenHaag_14Kortenaerkade.jpg"
   }
  ],
  "iss": {
   "name": "International Institute of Social Studies (ISS)",
   "subtitle": "International graduate school of policy-oriented critical social science · Erasmus University Rotterdam · The Hague",
-  "photo": "img/iss-building.jpg",
   "photoCaption": "ISS building, Kortenaerkade 12, The Hague",
-  "photoCreditFile": "iss-building.jpg",
   "quickFacts": [
    {
     "label": "Founded",
@@ -2168,6 +2205,14 @@ const TRIP={
     "label": "ISS — Teaching programmes",
     "url": "https://www.iss.nl/en/education/iss-teaching-programmes"
    }
+  ],
+  "gallery": [
+   "img/iss-building.jpg",
+   "img/iss-building-2.jpg",
+   "img/iss-building-3.jpg",
+   "img/iss-building-4.jpg",
+   "img/iss-building-5.jpg",
+   "img/iss-building-6.jpg"
   ]
  }
 };
@@ -2459,15 +2504,24 @@ function renderBudget() {
 
 function renderAbout() {
   const s = TRIP.iss;
-  const cr = TRIP.credits.find((c) => c.file === s.photoCreditFile);
-  const credit = cr ? `${esc(tr("Photo: "))}<a href="${esc(cr.sourceUrl)}" target="_blank" rel="noopener">${esc(cr.author)}</a> · ${esc(cr.license)}${esc(tr(" · Wikimedia Commons"))}` : "";
+  const gallery = Array.isArray(s.gallery) ? s.gallery : [];
+  const creditItems = [];
+  const seenCredit = new Set();
+  for (const src of gallery) {
+    const file = String(src).replace(/^img\//, "");
+    const c = TRIP.credits.find((x) => x.file === file);
+    if (c && !seenCredit.has(c.author + "|" + c.license)) { seenCredit.add(c.author + "|" + c.license); creditItems.push(c); }
+  }
+  const credit = creditItems.length ? `${esc(tr("Photos: "))}${creditItems.map((c) => `<a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener">${esc(c.author)}</a> · ${esc(c.license)}`).join(" · ")}${esc(tr(" · Wikimedia Commons"))}` : "";
+  const slides = gallery.map((src, i) => `<img src="${esc(src)}" alt="${esc(tr(s.photoCaption))} — ${esc(tr("Photo"))} ${i + 1}" draggable="false" onerror="tripImgFail(this)">`).join("");
+  const galleryHTML = `<div class="about-hero car about-car"><div class="trk">${slides}</div><button type="button" class="nv pv" aria-label="${esc(tr("Previous photo"))}">‹</button><button type="button" class="nv nx" aria-label="${esc(tr("Next photo"))}">›</button><span class="ct" aria-live="polite">1/${gallery.length}</span><div class="cap"><b>${esc(tr(s.name))}</b><span>${esc(tr(s.photoCaption))}</span></div></div>`;
   const facts = s.quickFacts.map((f) => `<div class="about-fact"><span>${esc(tr(f.label))}</span><strong>${esc(tr(f.value))}</strong></div>`).join("");
   const what = s.what.map((p) => `<p>${esc(tr(p))}</p>`).join("");
   const history = s.history.map((h) => `<li><span class="yr">${esc(tr(h.year))}</span><p>${esc(tr(h.text))}</p></li>`).join("");
   const courses = s.curriculum.block1.courses.map((c) => `<div class="course"><b>${esc(tr(c.name))}</b><span>${esc(tr(c.detail))}</span></div>`).join("");
   const programmes = s.programmes.map((p) => `<li>${esc(tr(p))}</li>`).join("");
   const sources = s.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(tr(x.label))}</a>`).join("");
-  return `<div class="about-hero"><img src="${esc(s.photo)}" alt="${esc(tr(s.photoCaption))}" onerror="this.closest('.about-hero').remove()"><div class="cap"><b>${esc(tr(s.name))}</b><span>${esc(tr(s.photoCaption))}</span></div></div><p class="about-credit">${credit}</p><div class="about-facts">${facts}</div><div class="about-card"><span class="about-kicker">${esc(tr("Erasmus University Rotterdam"))}</span><h3>${esc(tr("What is ISS?"))}</h3>${what}</div><div class="about-card"><h3>${esc(tr("History"))}</h3><ul class="timeline">${history}</ul></div><div class="about-card"><h3>${esc(tr("Core curriculum"))}</h3><p>${esc(tr(s.curriculum.intro))}</p><div class="about-sub">${esc(tr(s.curriculum.block1.title))}</div>${courses}<div class="about-sub">${esc(tr(s.curriculum.blocks23.title))}</div><p>${esc(tr(s.curriculum.blocks23.detail))}</p><div class="about-sub">${esc(tr(s.curriculum.thesis.title))}</div><p>${esc(tr(s.curriculum.thesis.detail))}</p><div class="about-focus">${esc(tr(s.curriculum.focus))}</div></div><div class="about-card"><h3>${esc(tr("Programmes at ISS"))}</h3><ul class="about-list">${programmes}</ul><div class="about-sub">${esc(tr("ISS on this study tour"))}</div><p>${esc(tr(s.tourNote))}</p></div><div class="about-card"><h3>${esc(tr("Sources"))}</h3><div class="about-src">${sources}</div></div>`;
+  return `${galleryHTML}<p class="about-credit">${credit}</p><div class="about-facts">${facts}</div><div class="about-card"><span class="about-kicker">${esc(tr("Erasmus University Rotterdam"))}</span><h3>${esc(tr("What is ISS?"))}</h3>${what}</div><div class="about-card"><h3>${esc(tr("History"))}</h3><ul class="timeline">${history}</ul></div><div class="about-card"><h3>${esc(tr("Core curriculum"))}</h3><p>${esc(tr(s.curriculum.intro))}</p><div class="about-sub">${esc(tr(s.curriculum.block1.title))}</div>${courses}<div class="about-sub">${esc(tr(s.curriculum.blocks23.title))}</div><p>${esc(tr(s.curriculum.blocks23.detail))}</p><div class="about-sub">${esc(tr(s.curriculum.thesis.title))}</div><p>${esc(tr(s.curriculum.thesis.detail))}</p><div class="about-focus">${esc(tr(s.curriculum.focus))}</div></div><div class="about-card"><h3>${esc(tr("Programmes at ISS"))}</h3><ul class="about-list">${programmes}</ul><div class="about-sub">${esc(tr("ISS on this study tour"))}</div><p>${esc(tr(s.tourNote))}</p></div><div class="about-card"><h3>${esc(tr("Sources"))}</h3><div class="about-src">${sources}</div></div>`;
 }
 
 function renderPanelView(view) {
@@ -2477,6 +2531,10 @@ function renderPanelView(view) {
 }
 
 function wirePanel(body) {
+  body.querySelectorAll(".about-car .trk").forEach((trk) => {
+    const root = trk.closest(".car");
+    if (root) wireCar(root, []);
+  });
   body.querySelectorAll(".day-btn").forEach((btn) => btn.addEventListener("click", (e) => {
     e.preventDefault(); e.stopPropagation();
     const n = Number(btn.dataset.day);

@@ -299,7 +299,7 @@ async function testPanels(b) {
   assert(dayTotals.length === 10 && dayTotals.reduce((a, n) => a + n, 0) === 2926, `budget: 10 day rows sum to $2,926 (got ${dayTotals.length} rows, sum ${dayTotals.reduce((a, n) => a + n, 0)})`);
   assert((await b.evalJs("document.querySelector('#panel-body .budget-day-table tfoot td:last-child')?.textContent")) === "$2,926", "budget: day table total row shows $2,926");
   assert((await b.evalJs("document.querySelector('#panel-body .budget-day-table tbody tr.day-total-row .opt-tag')?.textContent")) === "optional", "budget: day table marks optional days in green");
-  assert((await b.evalJs("document.querySelector('#panel-body .credits')?.querySelectorAll('li').length")) === 42, "budget: credits list has all 42 photos");
+  assert((await b.evalJs("document.querySelector('#panel-body .credits')?.querySelectorAll('li').length")) === 47, "budget: credits list has all 47 photos");
 
   // About ISS panel
   assert(await b.click("#view-about"), "about: About ISS button exists next to Budget");
@@ -316,10 +316,16 @@ async function testPanels(b) {
     assert(aboutText.includes(needle), `about: core curriculum mentions ${needle}`);
   }
   assert(aboutText.includes("programme does not convert into academic credits") && aboutText.includes("climate change and water governance"), "about: study-tour focus and Certificate of Attendance note are present");
-  const aboutPhoto = await b.waitFor("(() => { const i = document.querySelector('.about-hero img'); return i && i.complete && i.naturalWidth > 0 && i.getAttribute('src') === 'img/iss-building.jpg'; })()", 8000);
-  assert(aboutPhoto, "about: campus picture loads from local iss-building.jpg");
+  const aboutPhoto = await b.waitFor("[...document.querySelectorAll('.about-hero .trk img')].length === 6 && [...document.querySelectorAll('.about-hero .trk img')].every(i => i.complete && i.naturalWidth > 0)", 15000);
+  assert(aboutPhoto, "about: six ISS campus pictures load in the carousel");
+  assert((await b.evalJs("document.querySelector('.about-hero .trk img')?.getAttribute('src')")) === "img/iss-building.jpg", "about: first campus picture is the ISS building on Kortenaerkade 12");
+  assert((await b.evalJs("document.querySelector('.about-hero .ct')?.textContent")) === "1/6", "about: campus carousel starts at 1/6");
+  await b.click(".about-hero .nx");
+  assert(await b.waitFor("document.querySelector('.about-hero .ct')?.textContent === '2/6'", 3000), "about: carousel next arrow moves to 2/6");
+  await b.click(".about-hero .pv");
+  assert(await b.waitFor("document.querySelector('.about-hero .ct')?.textContent === '1/6'", 3000), "about: carousel previous arrow returns to 1/6");
   const aboutCredit = await b.evalJs("document.querySelector('.about-credit')?.textContent || ''");
-  assert(aboutCredit.includes("OSeveno") && aboutCredit.includes("CC BY-SA 3.0"), "about: campus picture credit is shown");
+  assert(aboutCredit.includes("OSeveno") && aboutCredit.includes("Rudolphous") && aboutCredit.includes("Voogd075") && aboutCredit.includes("CC BY-SA 3.0 nl"), "about: all campus picture credits are shown");
   const srcLinks = await b.evalJs("[...document.querySelectorAll('#panel-body .about-src a')].map(a => a.href).join(' ')");
   assert(srcLinks.includes("iss.nl/en/about-iss") && srcLinks.includes("programme-overview"), "about: official ISS source links are present");
   await b.click("#lang-vi");
@@ -345,7 +351,7 @@ async function testPanels(b) {
   assert(await b.waitFor("document.getElementById('panel-title').textContent === 'Ngân sách' && document.getElementById('panel-kicker').textContent === 'Mỗi sinh viên · VND'", 3000), "vi: budget panel opens in Vietnamese");
   assert((await b.evalJs("document.querySelector('#panel-body .budget-total')?.textContent")) === "76.956.808 ₫", "vi: budget hero uses Vietnamese number formatting");
   const viBudget = await b.evalJs("document.getElementById('panel-body').textContent");
-  assert(viBudget.includes("Tổng ngân sách · mỗi sinh viên") && viBudget.includes("Chi phí chương trình") && viBudget.includes("Các khoản chi") && viBudget.includes("Theo từng ngày") && viBudget.includes("Phí & dự phòng") && viBudget.includes("Không tính trong tổng") && viBudget.includes("Nguồn ảnh (42)"), "vi: budget panel headings, categories, notes and credits label are translated");
+  assert(viBudget.includes("Tổng ngân sách · mỗi sinh viên") && viBudget.includes("Chi phí chương trình") && viBudget.includes("Các khoản chi") && viBudget.includes("Theo từng ngày") && viBudget.includes("Phí & dự phòng") && viBudget.includes("Không tính trong tổng") && viBudget.includes("Nguồn ảnh (47)"), "vi: budget panel headings, categories, notes and credits label are translated");
   assert(viBudget.includes("Vé máy bay khứ hồi Hà Nội ⇄ Amsterdam") && viBudget.includes("Giường hostel ở The Hague") && viBudget.includes("Thị thực Schengen (loại C) + phí dịch vụ"), "vi: budget line items are translated");
   const viFees = JSON.parse(await b.evalJs("JSON.stringify((() => { const el = document.querySelector('#panel-body .budget-cat[data-cat=\"fees-reserve\"]'); return el ? { staticCard: el.classList.contains('budget-cat-static'), items: el.querySelectorAll('.budget-items li').length, text: el.textContent } : null; })())"));
   assert(viFees && viFees.staticCard && viFees.items === 0 && viFees.text.includes("Phí & dự phòng") && viFees.text.includes("30.275.508 ₫"), "vi: Fees & reserve is one merged flat row with total and no breakdown");
@@ -486,7 +492,8 @@ async function testMobile(b) {
   assert(await b.waitFor("document.getElementById('panel').classList.contains('open') && document.getElementById('panel-title').textContent === 'About ISS'", 3000), "mobile: About ISS opens in the bottom sheet");
   await b.sleep(450);
   assert((await b.evalJs("document.querySelectorAll('#panel-body .about-card').length")) >= 5, "mobile: About ISS content cards render");
-  assert(await b.waitFor("(() => { const i = document.querySelector('#panel-body .about-hero img'); return i && i.complete && i.naturalWidth > 0; })()", 8000), "mobile: About ISS campus picture loads");
+  assert(await b.waitFor("[...document.querySelectorAll('#panel-body .about-hero .trk img')].length === 6 && [...document.querySelectorAll('#panel-body .about-hero .trk img')].every(i => i.complete && i.naturalWidth > 0)", 15000), "mobile: six About ISS campus pictures load");
+  assert((await b.evalJs("document.querySelector('#panel-body .about-hero .ct')?.textContent")) === "1/6", "mobile: campus carousel starts at 1/6");
   assert((await b.evalJs("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")) <= 390, "mobile: no horizontal overflow with About ISS open");
   const aboutSheet = JSON.parse(await b.evalJs("JSON.stringify((() => { const r = document.getElementById('panel').getBoundingClientRect(); return {left:r.left,right:r.right,bottom:r.bottom}; })())"));
   assert(aboutSheet.left >= 0 && aboutSheet.right <= 390 && 844 - aboutSheet.bottom <= 10, "mobile: About ISS bottom sheet sits inside the viewport");

@@ -49,3 +49,8 @@ link. Licence texts: CC BY / CC BY-SA (creativecommons.org/licenses), CC0
 | `rotterdam-9.jpg` | Rotterdam Centraal station (DSC 3247).jpg | Trougnouf (Benoit Brummer) | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Rotterdam_Centraal_station_(DSC_3247).jpg |
 | `rotterdam-10.jpg` | Skyline, Rotterdam.jpg | John Samuel | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Skyline%2C_Rotterdam.jpg |
 | `iss-building.jpg` | Kortenaerkade 12, The Hague img05.jpg | OSeveno | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img05.jpg |
+| `iss-building-2.jpg` | Kortenaerkade 12, The Hague img01.jpg | OSeveno | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img01.jpg |
+| `iss-building-3.jpg` | Kortenaerkade 12, The Hague img02.jpg | OSeveno | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img02.jpg |
+| `iss-building-4.jpg` | Kortenaerkade 12, The Hague img03.jpg | OSeveno | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img03.jpg |
+| `iss-building-5.jpg` | Den Haag - Kortenaerkade 12.JPG | Rudolphous | CC BY-SA 3.0 nl | https://commons.wikimedia.org/wiki/File:Den_Haag_-_Kortenaerkade_12.JPG |
+| `iss-building-6.jpg` | DenHaag 14Kortenaerkade.jpg | Voogd075 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:DenHaag_14Kortenaerkade.jpg |

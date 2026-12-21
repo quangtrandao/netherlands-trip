@@ -272,14 +272,20 @@ if (dayTotals.some((n) => n <= 0)) fail("every day total must be positive");
 const iss = isObj(TRIP.iss) ? TRIP.iss : null;
 if (!iss) fail("TRIP.iss documentation object is missing");
 else {
-  for (const key of ["name", "subtitle", "photo", "photoCaption", "photoCreditFile", "quickFacts", "what", "history", "curriculum", "programmes", "tourNote", "sources"]) {
+  for (const key of ["name", "subtitle", "photoCaption", "gallery", "quickFacts", "what", "history", "curriculum", "programmes", "tourNote", "sources"]) {
     if (!(key in iss)) fail(`TRIP.iss.${key}: missing`);
   }
   if (!isStr(iss.name) || !/International Institute of Social Studies/.test(iss.name)) fail("TRIP.iss.name must name the International Institute of Social Studies");
   if (!isStr(iss.subtitle) || !/Erasmus University Rotterdam/.test(iss.subtitle)) fail("TRIP.iss.subtitle must mention Erasmus University Rotterdam");
-  const issPhoto = String(iss.photo || "").replace(/^img\//, "");
-  if (!imgFiles.includes(issPhoto)) fail(`TRIP.iss.photo must resolve to a local JPEG in src/img (got ${iss.photo})`);
-  if (!creditsByFile.has(iss.photoCreditFile)) fail("TRIP.iss.photoCreditFile must match a TRIP.credits entry");
+  if (!Array.isArray(iss.gallery) || iss.gallery.length < 5 || iss.gallery.length > 6) fail(`TRIP.iss.gallery must contain 5–6 campus photos (got ${Array.isArray(iss.gallery) ? iss.gallery.length : "none"})`);
+  const seenGallery = new Set();
+  for (const [i, src] of (iss.gallery || []).entries()) {
+    const file = String(src || "").replace(/^img\//, "");
+    if (seenGallery.has(file)) fail(`TRIP.iss.gallery[${i}] duplicates ${file}`);
+    seenGallery.add(file);
+    if (!imgFiles.includes(file)) fail(`TRIP.iss.gallery[${i}] must resolve to a local JPEG in src/img (got ${src})`);
+    if (!creditsByFile.has(file)) fail(`TRIP.iss.gallery[${i}] (${file}) must have a TRIP.credits entry`);
+  }
   if (!Array.isArray(iss.quickFacts) || iss.quickFacts.length < 3) fail("TRIP.iss.quickFacts must list at least 3 facts");
   for (const [i, f] of (iss.quickFacts || []).entries()) if (!isStr(f?.label) || !isStr(f?.value)) fail(`TRIP.iss.quickFacts[${i}] needs label and value`);
   if (!Array.isArray(iss.what) || iss.what.length < 2 || !iss.what.every(isStr)) fail("TRIP.iss.what needs 2+ paragraphs");
@@ -341,7 +347,7 @@ const missingTr = [...neededTr].filter((s) => !isStr(VI?.[s]));
 if (missingTr.length) {
   fail(`VI dictionary is missing ${missingTr.length} data translation(s): ${missingTr.slice(0, 3).map((s) => JSON.stringify(s.slice(0, 60))).join(", ")}`);
 }
-const uiKeys = ["Itinerary", "Budget", "About ISS", "Total budget", "per student", "Legend", "How to read the map", "Where the money goes", "Day by day", "Total per student", "Not in the total", "Photo credits ({n})", "What is ISS?", "History", "Core curriculum", "Programmes at ISS", "Sources", "Show on map →", "Day {n}", "Stop costs", "Fees & reserve", "Mandatory", "Optional", "Map unavailable"];
+const uiKeys = ["Itinerary", "Budget", "About ISS", "Total budget", "per student", "Legend", "How to read the map", "Where the money goes", "Day by day", "Total per student", "Not in the total", "Photo credits ({n})", "What is ISS?", "History", "Core curriculum", "Programmes at ISS", "Sources", "Show on map →", "Day {n}", "Stop costs", "Fees & reserve", "Mandatory", "Optional", "Map unavailable", "Photos: "];
 for (const k of uiKeys) if (!isStr(VI?.[k])) fail(`VI dictionary is missing UI string "${k}"`);
 for (const [k, v] of Object.entries(VI || {})) {
   if (!isStr(k) || !isStr(v)) fail("VI dictionary must map non-empty strings to non-empty strings");
@@ -370,6 +376,7 @@ if (!/day-card\$\{optional \? " optional" : ""\}/.test(outsideData) && !/optiona
 if (!/id="view-about"/.test(outsideData) || !/renderAbout/.test(outsideData)) fail("renderer must include the About ISS view and panel");
 if (!/id="lang-vi"/.test(outsideData) || !/setLanguage/.test(outsideData)) fail("renderer must include the EN/VI language switch");
 if (!/budget-cat-static/.test(outsideData)) fail("renderer must render the merged Fees & reserve row without a breakdown");
+if (!/about-car/.test(outsideData) || !/about-car \.trk/.test(outsideData)) fail("About ISS panel must render the 6-photo campus gallery carousel");
 
 if (problems.length) {
   console.error(`FAIL ${problems.length} problem(s):`);
