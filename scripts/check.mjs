@@ -14,7 +14,6 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isStr = (v) => typeof v === "string" && v.trim().length > 0;
 const isPair = (v) => Array.isArray(v) && v.length === 2 && isNum(v[0]) && isNum(v[1]) && v[0] >= -90 && v[0] <= 90 && v[1] >= -180 && v[1] <= 180;
-const round2 = (n) => Math.round(n * 100) / 100;
 
 let html;
 try {
@@ -38,18 +37,19 @@ try {
 }
 const { TILES, FAMILIES, MODES, TRIP } = data;
 
-if (!isObj(TILES) || !Object.keys(TILES).length) fail("TILES is missing or empty");
+if (!isObj(TILES) || !TILES.voyager) fail("TILES.voyager (Clean CARTO Voyager) is missing");
 if (!isObj(FAMILIES) || !Object.keys(FAMILIES).length) fail("FAMILIES is missing or empty");
 if (!isObj(MODES) || !Object.keys(MODES).length) fail("MODES is missing or empty");
 if (!isObj(TRIP)) {
   console.error("FAIL TRIP data object is missing");
   process.exit(1);
 }
-
+for (const key of ["intercity", "optional", "airport"]) if (!FAMILIES?.[key]) fail(`FAMILIES.${key} is missing`);
 for (const [key, f] of Object.entries(FAMILIES || {})) {
   if (!isStr(f?.label)) fail(`FAMILIES.${key}.label missing`);
   if (!/^#[0-9a-f]{6}$/i.test(String(f?.color || ""))) fail(`FAMILIES.${key}.color must be a hex colour`);
 }
+if (FAMILIES?.optional?.color?.toLowerCase() !== "#2f9e44") fail("FAMILIES.optional.color must be the green option colour #2f9e44");
 for (const [name, m] of Object.entries(MODES || {})) {
   if (!isStr(m?.label)) fail(`MODES["${name}"].label missing`);
   if (!FAMILIES?.[m?.family]) fail(`MODES["${name}"].family is not in FAMILIES`);
@@ -61,11 +61,11 @@ for (const key of ["title", "subtitle", "startDate", "endDate", "base", "fx", "p
 }
 if (!isStr(TRIP.title)) fail("TRIP.title must be a non-empty string");
 if (!isStr(TRIP.subtitle)) fail("TRIP.subtitle must be a non-empty string");
-if (TRIP.startDate !== "2027-09-06") fail(`TRIP.startDate must be 2027-09-06 (got ${TRIP.startDate})`);
-if (TRIP.endDate !== "2027-09-15") fail(`TRIP.endDate must be 2027-09-15 (got ${TRIP.endDate})`);
 if (TRIP.base !== "The Hague") fail("TRIP.base must be The Hague");
 if (TRIP.nights !== 9) fail(`TRIP.nights must be 9 (got ${TRIP.nights})`);
-if (!isObj(TRIP.fx) || !isNum(TRIP.fx.EUR) || !isStr(TRIP.fx.asOf)) fail("TRIP.fx needs EUR number and asOf date");
+if (!isObj(TRIP.fx) || !isNum(TRIP.fx.EUR) || !isNum(TRIP.fx.USD) || !isStr(TRIP.fx.asOf)) fail("TRIP.fx needs EUR and USD numbers and an asOf date");
+if (TRIP.fx?.EUR !== 28300) fail(`TRIP.fx.EUR must be 28,300 VND per EUR (got ${TRIP.fx?.EUR})`);
+if (TRIP.fx?.USD !== 26300) fail(`TRIP.fx.USD must be 26,300 VND per USD (got ${TRIP.fx?.USD})`);
 
 // --- Photos & credits ---
 const imgFiles = existsSync(imgDir) ? readdirSync(imgDir).filter((f) => f.toLowerCase().endsWith(".jpg")) : [];
@@ -82,14 +82,12 @@ for (const [i, c] of credits.entries()) {
     if (!imgFiles.includes(c.file)) fail(`${at}: credit references missing image ${c.file}`);
   }
 }
-const photoStatus = new Map();
 for (const f of imgFiles) {
   const path = resolve(imgDir, f);
   const buf = readFileSync(path);
   if (buf.length < 20000) fail(`src/img/${f}: file is too small (${buf.length} bytes)`);
   if (buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) fail(`src/img/${f}: not a JPEG`);
   if (!creditsByFile.has(f)) fail(`src/img/${f}: missing TRIP.credits entry`);
-  photoStatus.set(f, true);
 }
 
 // --- Places ---
@@ -99,7 +97,7 @@ const placeById = new Map();
 const kinds = new Set(["base", "full", "half", "airport"]);
 for (const [i, p] of places.entries()) {
   const at = `TRIP.places[${i}] (${p?.id ?? "?"})`;
-  for (const key of ["id", "name", "region", "kind", "ll", "days", "photos", "summary", "whatYouDo", "meals", "budgeted", "tips", "budgetUsd"]) {
+  for (const key of ["id", "name", "region", "kind", "ll", "days", "photos", "summary", "whatYouDo", "meals", "budgeted", "tips", "budgetVnd"]) {
     if (!(key in (p || {}))) fail(`${at}.${key}: missing`);
   }
   if (!isStr(p.id)) fail(`${at}.id must be a non-empty string`);
@@ -111,27 +109,38 @@ for (const [i, p] of places.entries()) {
   if ("transport" in p && p.transport !== null) {
     if (!isObj(p.transport)) fail(`${at}.transport must be null or object`);
     else {
-      for (const key of ["mode", "label", "minutes", "roundTripUsd", "note"]) if (!(key in p.transport)) fail(`${at}.transport.${key}: missing`);
+      for (const key of ["mode", "label", "minutes", "roundTripVnd", "note"]) if (!(key in p.transport)) fail(`${at}.transport.${key}: missing`);
       if (!MODES?.[p.transport.mode]) fail(`${at}.transport.mode "${p.transport.mode}" is not in MODES`);
       if (!isNum(p.transport.minutes) || p.transport.minutes <= 0) fail(`${at}.transport.minutes must be > 0`);
-      if (!isNum(p.transport.roundTripUsd) || p.transport.roundTripUsd < 0) fail(`${at}.transport.roundTripUsd must be >= 0`);
+      if (!isNum(p.transport.roundTripVnd) || p.transport.roundTripVnd < 0) fail(`${at}.transport.roundTripVnd must be >= 0`);
     }
   }
   if (!Array.isArray(p.days) || !p.days.length || !p.days.every((d) => Number.isInteger(d) && d >= 1 && d <= 10)) fail(`${at}.days must be day numbers 1..10`);
   if (!Array.isArray(p.photos) || p.photos.length < 2) fail(`${at}.photos must have at least 2 images`);
   for (const ph of p.photos || []) {
     if (/^https?:\/\//.test(ph)) fail(`${at}.photos must not hotlink remote URLs: ${ph}`);
-    else if (!photoStatus.has(String(ph).replace(/^img\//, ""))) fail(`${at}.photos cannot resolve local JPEG: ${ph}`);
+    else if (!creditsByFile.has(String(ph).replace(/^img\//, ""))) fail(`${at}.photos cannot resolve local JPEG: ${ph}`);
   }
   if (!Array.isArray(p.whatYouDo) || p.whatYouDo.length < 3 || !p.whatYouDo.every(isStr)) fail(`${at}.whatYouDo needs 3+ non-empty bullets`);
   if (!Array.isArray(p.tips) || !p.tips.every(isStr)) fail(`${at}.tips must be an array of strings`);
   if (!isStr(p.meals)) fail(`${at}.meals must be a non-empty string`);
   if (!Array.isArray(p.budgeted) || !p.budgeted.length || !p.budgeted.every(isStr)) fail(`${at}.budgeted needs non-empty strings`);
-  if (!isNum(p.budgetUsd) || p.budgetUsd < 0) fail(`${at}.budgetUsd must be >= 0`);
+  if (!isNum(p.budgetVnd) || p.budgetVnd <= 0) fail(`${at}.budgetVnd must be > 0`);
   if (p.kind !== "base" && !p.transport) fail(`${at}: non-base place needs transport details`);
 }
 for (const id of ["the-hague", "amsterdam", "rotterdam", "leiden", "utrecht", "schiphol"]) {
   if (!placeById.has(id)) fail(`TRIP.places: required place id "${id}" is missing`);
+}
+for (const id of ["the-hague", "amsterdam", "rotterdam"]) {
+  const p = placeById.get(id);
+  if (!p) continue;
+  if (p.photos?.length !== 10) fail(`TRIP.places ${id}: must have 10 photos (got ${p.photos?.length})`);
+  if (p.optional) fail(`TRIP.places ${id}: is mandatory and must not be marked optional`);
+}
+for (const id of ["leiden", "utrecht"]) {
+  const p = placeById.get(id);
+  if (!p) continue;
+  if (p.optional !== true) fail(`TRIP.places ${id}: must be marked optional: true (green suggestion)`);
 }
 
 // --- Days ---
@@ -139,7 +148,7 @@ const days = Array.isArray(TRIP.days) ? TRIP.days : [];
 if (days.length !== 10) fail(`TRIP.days must have 10 entries (got ${days.length})`);
 for (const [i, d] of days.entries()) {
   const at = `TRIP.days[${i}]`;
-  for (const key of ["n", "date", "placeId", "title", "blocks", "mealsNote", "transportNote", "budgetUsd"]) {
+  for (const key of ["n", "date", "placeId", "title", "blocks", "mealsNote", "transportNote", "directVnd"]) {
     if (!(key in (d || {}))) fail(`${at}.${key}: missing`);
   }
   if (d.n !== i + 1) fail(`${at}.n must be ${i + 1} (got ${d.n})`);
@@ -149,8 +158,34 @@ for (const [i, d] of days.entries()) {
   for (const [j, b] of (d.blocks || []).entries()) {
     if (!isStr(b?.when) || !isStr(b?.text)) fail(`${at}.blocks[${j}] needs when and text strings`);
   }
-  if (!isNum(d.budgetUsd) || d.budgetUsd <= 0) fail(`${at}.budgetUsd must be > 0`);
+  if (!isNum(d.directVnd) || d.directVnd <= 0) fail(`${at}.directVnd must be > 0`);
+  if (d.options !== undefined) {
+    if (!Array.isArray(d.options) || d.options.length < 2) fail(`${at}.options must list at least 2 alternatives`);
+    for (const [j, o] of (d.options || []).entries()) {
+      if (!isStr(o?.name)) fail(`${at}.options[${j}].name missing`);
+      if (!Array.isArray(o?.blocks) || o.blocks.length !== 3) fail(`${at}.options[${j}] needs Morning/Afternoon/Evening blocks`);
+      const whens = (o?.blocks || []).map((b) => String(b.when).toLowerCase());
+      for (const w of ["morning", "afternoon", "evening"]) if (!whens.some((x) => x.startsWith(w))) fail(`${at}.options[${j}] is missing a ${w} block`);
+      for (const [k, b] of (o?.blocks || []).entries()) {
+        if (!isStr(b?.when) || !isStr(b?.text)) fail(`${at}.options[${j}].blocks[${k}] needs when and text strings`);
+      }
+    }
+  }
 }
+for (const n of [6, 7]) {
+  const d = days.find((x) => x.n === n);
+  if (d?.optional) fail(`TRIP.days Day ${n} is mandatory and must not be optional`);
+}
+for (const n of [8, 9]) {
+  const d = days.find((x) => x.n === n);
+  if (!d) continue;
+  if (d.optional !== true) fail(`TRIP.days Day ${n} must be optional: true (green suggestion)`);
+  if (!Array.isArray(d.options) || d.options.length < 2) fail(`TRIP.days Day ${n} must offer green alternatives`);
+}
+const day8Text = JSON.stringify(days.find((x) => x.n === 8) || {});
+if (!/Gouda/.test(day8Text) || !/Kinderdijk/.test(day8Text)) fail("Day 8 alternatives must include Gouda + Kinderdijk");
+const day9Text = JSON.stringify(days.find((x) => x.n === 9) || {});
+if (!/Delft/.test(day9Text)) fail("Day 9 alternatives must include Delft");
 
 // --- Rail geometry ---
 const rail = isObj(TRIP.rail) ? TRIP.rail : {};
@@ -162,61 +197,87 @@ for (const key of neededRail) {
 }
 for (const key of Object.keys(rail)) if (!neededRail.includes(key)) fail(`TRIP.rail["${key}"] is not a route used by this trip`);
 
-// --- Budget arithmetic (derived, never hard-coded) ---
+// --- Budget arithmetic (per student, VND) ---
 const budget = isObj(TRIP.budget) ? TRIP.budget : {};
 const categories = Array.isArray(budget.categories) ? budget.categories : [];
-if (categories.length !== 4) fail(`TRIP.budget.categories must have 4 entries (got ${categories.length})`);
+const requiredCats = ["flights", "accommodation", "meals", "transport", "activities", "visa-insurance", "fees", "reserve"];
+const topUpCats = new Set(["fees", "reserve"]);
+const expectedTotals = {
+  flights: 20313700,
+  accommodation: 7101000,
+  meals: 7890000,
+  transport: 4245000,
+  activities: 2462100,
+  "visa-insurance": 4669500,
+  fees: 23279434,
+  reserve: 6996074,
+};
 const catTotals = {};
 let catSum = 0;
+let directSum = 0;
+let topUpSum = 0;
 for (const [i, c] of categories.entries()) {
   const at = `TRIP.budget.categories[${i}] (${c?.key ?? "?"})`;
-  for (const key of ["key", "label", "items", "totalUsd"]) if (!(key in (c || {}))) fail(`${at}.${key}: missing`);
+  for (const key of ["key", "label", "items", "totalVnd"]) if (!(key in (c || {}))) fail(`${at}.${key}: missing`);
   if (!isStr(c.key) || !isStr(c.label)) fail(`${at}: key and label required`);
   if (!Array.isArray(c.items) || !c.items.length) fail(`${at}.items must be non-empty`);
   let itemSum = 0;
   for (const [j, it] of (c.items || []).entries()) {
     if (!isStr(it?.label) || !isStr(it?.detail)) fail(`${at}.items[${j}] needs label and detail strings`);
-    if (!isNum(it?.amountUsd) || it.amountUsd < 0) fail(`${at}.items[${j}].amountUsd must be >= 0`);
-    else itemSum += it.amountUsd;
+    if (!isNum(it?.amountVnd) || it.amountVnd < 0) fail(`${at}.items[${j}].amountVnd must be >= 0`);
+    else itemSum += it.amountVnd;
   }
-  itemSum = round2(itemSum);
-  if (!isNum(c.totalUsd)) fail(`${at}.totalUsd must be a number`);
+  if (!isNum(c.totalVnd)) fail(`${at}.totalVnd must be a number`);
   else {
-    if (round2(c.totalUsd) !== itemSum) fail(`${at}.totalUsd ${c.totalUsd} does not equal item sum ${itemSum}`);
+    if (c.totalVnd !== itemSum) fail(`${at}.totalVnd ${c.totalVnd} does not equal item sum ${itemSum}`);
     if (catTotals[c.key] !== undefined) fail(`${at}: duplicate category key`);
-    catTotals[c.key] = round2(c.totalUsd);
-    catSum += c.totalUsd;
+    catTotals[c.key] = c.totalVnd;
+    catSum += c.totalVnd;
+    if (topUpCats.has(c.key)) topUpSum += c.totalVnd; else directSum += c.totalVnd;
+    if (expectedTotals[c.key] !== undefined && c.totalVnd !== expectedTotals[c.key]) fail(`${at}.totalVnd ${c.totalVnd} must be ${expectedTotals[c.key]} from the 15 Dec 2026 budget file`);
   }
 }
-for (const key of ["accommodation", "meals", "transport", "activities"]) if (catTotals[key] === undefined) fail(`TRIP.budget.categories: required key "${key}" missing`);
-catSum = round2(catSum);
-if (round2(budget.subtotalUsd) !== catSum) fail(`TRIP.budget.subtotalUsd ${budget.subtotalUsd} does not equal category sum ${catSum}`);
-const expectedContingency = Math.round(catSum * 0.10);
-if (budget.contingencyUsd !== expectedContingency) fail(`TRIP.budget.contingencyUsd ${budget.contingencyUsd} must equal Math.round(${catSum} * 0.10) = ${expectedContingency}`);
-const expectedTotal = round2(catSum + (budget.contingencyUsd || 0));
-if (round2(budget.totalUsd) !== expectedTotal) fail(`TRIP.budget.totalUsd ${budget.totalUsd} must equal subtotal + contingency = ${expectedTotal}`);
+for (const key of requiredCats) if (catTotals[key] === undefined) fail(`TRIP.budget.categories: required key "${key}" missing`);
+if (categories.length !== requiredCats.length) fail(`TRIP.budget.categories must have ${requiredCats.length} entries (got ${categories.length})`);
+if (budget.directVnd !== directSum) fail(`TRIP.budget.directVnd ${budget.directVnd} does not equal programme category sum ${directSum}`);
+if (budget.topUpVnd !== topUpSum) fail(`TRIP.budget.topUpVnd ${budget.topUpVnd} does not equal fees + reserve ${topUpSum}`);
+if (budget.totalVnd !== directSum + topUpSum || budget.totalVnd !== catSum) fail(`TRIP.budget.totalVnd ${budget.totalVnd} must equal category sum ${catSum}`);
+if (budget.directVnd !== 46681300) fail(`TRIP.budget.directVnd must be 46,681,300 VND per student (got ${budget.directVnd})`);
+if (budget.topUpVnd !== 30275508) fail(`TRIP.budget.topUpVnd must be 30,275,508 VND per student (got ${budget.topUpVnd})`);
+if (budget.totalVnd !== 76956808) fail(`TRIP.budget.totalVnd must be 76,956,808 VND per student (got ${budget.totalVnd})`);
 if (!Array.isArray(budget.exclusions) || !budget.exclusions.length) fail("TRIP.budget.exclusions must be non-empty");
 if (!Array.isArray(budget.notes) || !budget.notes.length) fail("TRIP.budget.notes must be non-empty");
-if (!isNum(budget.dayShareOfContingency) && budget.dayShareOfContingency !== undefined) fail("TRIP.budget.dayShareOfContingency must be a number when present");
+const budgetText = JSON.stringify({ categories: budget.categories, exclusions: budget.exclusions, notes: budget.notes });
+if (!/UEB-SITE fees/.test(budgetText)) fail("TRIP.budget must mention group leader costs as 'UEB-SITE fees'");
+if (/group leader fare|group leader hotel|leader airfare|leader accommodation/i.test(budgetText)) fail("TRIP.budget must not disclose group leader cost line items");
 
-const daySum = round2(days.reduce((a, d) => a + (isNum(d.budgetUsd) ? d.budgetUsd : 0), 0));
-if (daySum !== expectedTotal) fail(`sum of TRIP.days[].budgetUsd ${daySum} must equal total ${expectedTotal}`);
+const dayDirectSum = days.reduce((a, d) => a + (isNum(d.directVnd) ? d.directVnd : 0), 0);
+if (dayDirectSum !== budget.directVnd) fail(`sum of TRIP.days[].directVnd ${dayDirectSum} must equal direct programme costs ${budget.directVnd}`);
+const dayTotals = days.map((d) => Math.round(d.directVnd * budget.totalVnd / budget.directVnd));
+dayTotals[dayTotals.length - 1] += budget.totalVnd - dayTotals.reduce((a, n) => a + n, 0);
+const dayTotalSum = dayTotals.reduce((a, n) => a + n, 0);
+if (dayTotalSum !== budget.totalVnd) fail(`pro-rata day totals ${dayTotalSum} must equal total ${budget.totalVnd}`);
+if (dayTotals.some((n) => n <= 0)) fail("every day total must be positive");
 
-const placeSum = round2(places.reduce((a, p) => a + (isNum(p.budgetUsd) ? p.budgetUsd : 0), 0));
-const stopCosts = round2((catTotals.transport || 0) + (catTotals.activities || 0));
-if (placeSum !== stopCosts) fail(`sum of places[].budgetUsd ${placeSum} must equal transport + activities ${stopCosts}`);
-
-// Renderer and budgeted/tips prose must not freeze derived USD amounts.
+// Renderer and prose must not freeze derived amounts or bring back the old USD/layer UI.
 const outsideData = html.replace(marker[0], "");
-if (/\busd\(\s*\d/.test(outsideData)) fail("renderer must not call usd() with a numeric literal; derive amounts from TRIP");
-if (outsideData.includes("1 EUR = 1.0754")) fail("FX legend line must be derived from TRIP.fx, not hard-coded");
+if (/\b(usd|money)\(\s*\d/.test(outsideData)) fail("renderer must not call money() with a numeric literal; derive amounts from TRIP");
+if (outsideData.includes("1 EUR = 1.0754")) fail("FX line must be derived from TRIP.fx, not hard-coded");
+if (/control\.layers/.test(outsideData)) fail("the floating base-layer control must be removed");
 for (const [pi, p] of places.entries()) {
-  for (const [field, list] of [["budgeted", p.budgeted], ["tips", p.tips]]) {
+  for (const [field, list] of [["budgeted", p.budgeted], ["tips", p.tips], ["whatYouDo", p.whatYouDo], ["meals", [p.meals]]]) {
     for (const s of list || []) {
-      if (/\$\d/.test(s)) fail(`TRIP.places[${pi}].${field} must not hard-code USD amounts; derive them from TRIP.budget ("${String(s).slice(0, 70)}")`);
+      if (/\$\d/.test(s)) fail(`TRIP.places[${pi}].${field} must not hard-code USD amounts ("${String(s).slice(0, 70)}")`);
     }
   }
 }
+for (const [di, d] of days.entries()) {
+  for (const s of [d.title, d.mealsNote, d.transportNote, ...d.blocks.map((b) => b.text), ...(d.options || []).flatMap((o) => o.blocks.map((b) => b.text))]) {
+    if (/\$\d/.test(s)) fail(`TRIP.days[${di}] must not hard-code USD amounts ("${String(s).slice(0, 70)}")`);
+  }
+}
+if (!/currency-switch/.test(outsideData) || !/setCurrency/.test(outsideData)) fail("renderer must include the VND/USD currency switch");
+if (!/day-card\$\{optional \? " optional" : ""\}/.test(outsideData) && !/optional/.test(outsideData)) fail("renderer must style optional days/options in green");
 
 if (problems.length) {
   console.error(`FAIL ${problems.length} problem(s):`);
@@ -224,5 +285,6 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(`PASS 6 places, ${days.length} days, ${imgFiles.length} photos, ${credits.length} credits`);
-console.log(`PASS budget total $${budget.totalUsd} per student (accommodation $${catTotals.accommodation}, meals $${catTotals.meals}, transport $${catTotals.transport}, activities $${catTotals.activities}, contingency $${budget.contingencyUsd})`);
-console.log(`PASS per-day budgets sum to $${daySum}; per-place stop costs sum to $${placeSum}`);
+console.log(`PASS budget ${budget.totalVnd.toLocaleString("en-US")} ₫ per student (programme ${budget.directVnd.toLocaleString("en-US")} ₫ + fees & reserve ${budget.topUpVnd.toLocaleString("en-US")} ₫)`);
+console.log(`PASS per-day direct budgets sum to ${dayDirectSum.toLocaleString("en-US")} ₫; day rows sum to ${dayTotalSum.toLocaleString("en-US")} ₫`);
+console.log("PASS optional days: Day 8 (Leiden / Gouda + Kinderdijk), Day 9 (Utrecht / Delft / free day)");

@@ -16,6 +16,7 @@
  --paper:#fffdf9;--surface:#ffffff;--line:#e8e2d8;--sand:#f6f1e9;
  --orange:#e8590c;--orange-dark:#c2410c;--orange-soft:#fff0e6;
  --red:#d6336c;--purple:#7048e8;
+ --green:#2f9e44;--green-dark:#1b7a33;--green-soft:#e7f7ec;--green-line:#b2e2c0;
  --shadow:0 8px 28px rgba(23,33,43,.16),0 1px 3px rgba(23,33,43,.10);
  --font-display:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
  --font-ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -39,7 +40,11 @@ body.panel-open #bar{z-index:1400}
 .view-btn:hover{background:#f3eee6}
 .view-btn:active{transform:translateY(1px)}
 .view-btn[aria-pressed="true"]{background:var(--ink);color:#fff}
-.view-btn:focus-visible,.total-pill:focus-visible,#panel-close:focus-visible,.day-btn:focus-visible,.see-day:focus-visible,.nv:focus-visible,.legend-toggle:focus-visible,.day-link:focus-visible{outline:3px solid rgba(232,89,12,.6);outline-offset:2px}
+.currency-switch{display:flex;gap:2px;padding:4px;min-height:48px;align-items:center}
+.cur-btn{border:0;background:transparent;color:var(--ink);font-size:12.5px;font-weight:700;padding:9px 11px;border-radius:11px;cursor:pointer;transition:background .16s ease,color .16s ease;white-space:nowrap;min-width:46px}
+.cur-btn:hover{background:#f3eee6}
+.cur-btn[aria-pressed="true"]{background:var(--green);color:#fff}
+.view-btn:focus-visible,.cur-btn:focus-visible,.total-pill:focus-visible,#panel-close:focus-visible,.day-btn:focus-visible,.see-day:focus-visible,.nv:focus-visible,.legend-toggle:focus-visible,.day-link:focus-visible{outline:3px solid rgba(232,89,12,.6);outline-offset:2px}
 .total-pill{border:0;background:var(--ink);color:#fff;display:flex;align-items:baseline;gap:8px;padding:9px 14px;border-radius:15px;cursor:pointer;min-height:48px;text-align:left;transition:transform .16s ease,background .16s ease}
 .total-pill:hover{background:#0d1620;transform:translateY(-1px)}
 .total-pill:active{transform:translateY(0)}
@@ -67,18 +72,20 @@ body.panel-open #bar{z-index:1400}
 .mk .stop.full{border-color:var(--ink)}
 .mk .stop.half{border-color:var(--orange)}
 .mk .stop.airport{border-color:var(--purple)}
+.mk .stop.optional{border-color:var(--green);border-style:dashed}
+.leaflet-tooltip.lbl-optional{border-color:var(--green-line);color:var(--green-dark)}
 .mk:hover .stop{transform:scale(1.12)}
 .mk.hl .stop{background:var(--orange);border-color:var(--orange-dark);box-shadow:0 0 0 8px rgba(232,89,12,.26)}
 .leaflet-tooltip.lbl{background:rgba(255,253,249,.95);border:1px solid rgba(23,33,43,.10);border-radius:9px;box-shadow:0 2px 8px rgba(13,22,32,.14);font:600 11.5px/1.25 var(--font-ui);color:var(--ink);padding:3px 7px;white-space:nowrap}
 .leaflet-tooltip.lbl::before{display:none}
 .leaflet-tooltip.lbl-home{font-size:12.5px;padding:4px 9px;border-color:rgba(232,89,12,.35)}
 .leaflet-popup-content-wrapper{border-radius:18px;box-shadow:0 16px 50px rgba(13,22,32,.28),0 2px 6px rgba(13,22,32,.12);padding:0;overflow:hidden;background:var(--paper)}
-.leaflet-popup-content{margin:0!important;width:300px!important;max-height:min(74vh,640px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#d6cfc4 transparent}
+.leaflet-popup-content{margin:0!important;width:420px!important;max-height:min(82vh,840px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#d6cfc4 transparent}
 .leaflet-popup-tip{background:var(--paper);box-shadow:0 3px 8px rgba(13,22,32,.16)}
 .leaflet-popup-close-button{top:9px!important;right:9px!important;width:30px!important;height:30px!important;border-radius:50%!important;background:rgba(255,253,249,.94)!important;color:var(--ink)!important;font:20px/28px var(--font-ui)!important;box-shadow:0 2px 8px rgba(13,22,32,.22);z-index:5}
 .leaflet-popup-close-button:hover{background:#fff!important;color:var(--orange-dark)!important}
-.pop{width:300px;font-family:var(--font-ui)}
-.car{position:relative;height:160px;overflow:hidden;background:#e9e5dd}
+.pop{width:420px;font-family:var(--font-ui)}
+.car{position:relative;height:224px;overflow:hidden;background:#e9e5dd}
 .trk{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:grab;touch-action:pan-x;-webkit-user-select:none;user-select:none}
 .trk::-webkit-scrollbar{display:none}
 .trk.dragging{cursor:grabbing;scroll-snap-type:none}
@@ -94,6 +101,7 @@ body.panel-open #bar{z-index:1400}
 .badge.full{background:#eef1f4;color:var(--ink)}
 .badge.airport{background:#f0ecff;color:#5b35d5}
 .badge.credit{background:#f3eee6;color:var(--muted)}
+.badge.optional{background:var(--green-soft);color:var(--green-dark)}
 .pop h3{font-family:var(--font-display);font-size:23px;line-height:1.08;letter-spacing:-.3px;margin:0 0 3px}
 .pop .region{font-size:11px;color:var(--muted);margin:0 0 8px}
 .pop .summary{font-size:12.5px;line-height:1.48;margin:0 0 4px;color:#2b3742}
@@ -148,6 +156,24 @@ body.panel-open #bar{z-index:1400}
 .day-cost small{font:500 9.5px var(--font-ui);color:var(--muted);display:block;letter-spacing:.02em;margin-bottom:2px}
 .day-btn{border:1px solid var(--line);background:#fffdf9;color:var(--ink);font-size:11.5px;font-weight:600;border-radius:999px;padding:7px 11px;cursor:pointer;white-space:nowrap;transition:background .16s ease,border-color .16s ease,transform .16s ease}
 .day-btn:hover{background:var(--orange-soft);border-color:#f3c9ad;transform:translateY(-1px)}
+.day-card.optional{border-color:var(--green-line);background:linear-gradient(180deg,#f6fdf8,#fff)}
+.day-card.optional.flash{border-color:var(--green);box-shadow:0 0 0 4px rgba(47,158,68,.16)}
+.day-num.optional{color:var(--green-dark);background:var(--green-soft)}
+.itin-key{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--muted);margin:0 0 12px;line-height:1.5}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--orange-soft);color:var(--orange-dark)}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.optional{background:var(--green-soft);color:var(--green-dark)}
+.day-options{margin:10px 0 10px;padding:10px 11px;border:1px solid var(--green-line);border-radius:13px;background:var(--green-soft)}
+.day-options h4{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green-dark);margin:0 0 7px}
+.opt-card{background:#fff;border:1px solid var(--green-line);border-radius:11px;padding:9px 10px 10px;margin-top:7px}
+.opt-card:first-of-type{margin-top:0}
+.opt-name{font-size:12.5px;font-weight:700;color:var(--green-dark);margin:0 0 2px;display:flex;align-items:center;gap:6px}
+.opt-name::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);flex:0 0 auto}
+.opt-note{font-size:10.5px;color:var(--muted);margin:0 0 6px;line-height:1.4}
+.opt-blocks{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.opt-blocks li{display:grid;grid-template-columns:70px 1fr;gap:8px;font-size:11.5px;line-height:1.4}
+.opt-blocks .when{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--green-dark);padding-top:2px}
+.opt-tag{display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);vertical-align:1px}
 .budget-hero{background:linear-gradient(145deg,#17212b,#26333f);color:#fff;border-radius:18px;padding:18px 18px 16px;margin-bottom:16px;position:relative;overflow:hidden}
 .budget-hero::after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(232,89,12,.55),rgba(232,89,12,0) 70%);pointer-events:none}
 .budget-hero .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.65;font-weight:700}
@@ -165,6 +191,10 @@ body.panel-open #bar{z-index:1400}
 .budget-cat[data-cat="meals"] .bar i{background:var(--orange)}
 .budget-cat[data-cat="transport"] .bar i{background:var(--red)}
 .budget-cat[data-cat="activities"] .bar i{background:var(--purple)}
+.budget-cat[data-cat="flights"] .bar i{background:#1c7ed6}
+.budget-cat[data-cat="visa-insurance"] .bar i{background:#0ca678}
+.budget-cat[data-cat="fees"] .bar i{background:#5f6b76}
+.budget-cat[data-cat="reserve"] .bar i{background:#8b949c}
 .budget-items{list-style:none;padding:0 14px 10px;margin:0;display:grid;gap:7px}
 .budget-items li{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:11.5px;line-height:1.4;padding-top:8px;border-top:1px dashed var(--line)}
 .budget-items .it-label{font-weight:600}
@@ -195,14 +225,16 @@ body.panel-open #bar{z-index:1400}
 .credits a{color:var(--orange-dark);text-decoration:underline;text-underline-offset:2px}
 @media (max-width:760px){
  #bar{top:8px;left:8px;right:8px;gap:6px}
- .brand-pill{flex:1 1 100%;min-height:44px;padding:8px 12px}
+ .brand-pill{flex:1 1 100%;min-height:46px;padding:8px 112px 8px 12px}
  #title{font-size:16px}
  .bar-sub{font-size:10.5px;white-space:normal}
- .view-switch{flex:1 1 auto;min-height:48px}
- .view-btn{flex:1;padding:10px 10px;min-height:40px}
- .total-pill{min-height:48px;padding:8px 11px}
+ .currency-switch{position:absolute;top:0;right:0;min-height:46px;padding:3px;z-index:2}
+ .cur-btn{min-width:40px;padding:8px 9px;min-height:40px;font-size:12px}
+ .view-switch{flex:1 1 auto;min-height:46px;padding:3px}
+ .view-btn{flex:1;padding:8px 10px;min-height:40px}
+ .total-pill{min-height:46px;padding:8px 10px;gap:5px}
  .total-pill .tp-kicker{display:none}
- .total-pill strong{font-size:17px}
+ .total-pill strong{font-size:16px}
  .leaflet-top.leaflet-left{top:auto;bottom:78px;left:8px}
  .leaflet-top.leaflet-right{top:calc(var(--bar-h,108px) + 10px);right:6px}
  #panel{top:auto;left:6px;right:6px;bottom:6px;width:auto;max-height:78vh;border-radius:22px 22px 16px 16px;transform:translateY(calc(100% + 24px))}
@@ -217,8 +249,8 @@ body.panel-open #bar{z-index:1400}
  .legend-body{display:none}
  .legend.open .legend-body{display:block;margin-top:8px}
  .legend-title{display:none}
- .leaflet-popup-content{width:min(300px,calc(100vw - 42px))!important}
- .pop{width:min(300px,calc(100vw - 42px))}
+ .leaflet-popup-content{width:min(420px,calc(100vw - 42px))!important}
+ .pop{width:min(420px,calc(100vw - 42px))}
  body.popup-open .leaflet-top.leaflet-left,
  body.popup-open .leaflet-top.leaflet-right,
  body.popup-open .leaflet-bottom.leaflet-left,
@@ -238,6 +270,10 @@ body.panel-open #bar{z-index:1400}
     <button type="button" id="view-budget" class="view-btn" aria-pressed="false" aria-controls="panel">Budget</button>
   </div>
   <button type="button" class="pill total-pill" id="total-pill" aria-label="Open budget breakdown"></button>
+  <div class="pill currency-switch" role="group" aria-label="Display currency">
+    <button type="button" id="cur-vnd" class="cur-btn" aria-pressed="true">VND</button>
+    <button type="button" id="cur-usd" class="cur-btn" aria-pressed="false">USD</button>
+  </div>
 </div>
 <div id="map" role="application" aria-label="Interactive map of the Netherlands study trip"></div>
 <aside id="panel" aria-hidden="true" aria-label="Trip details">
@@ -249,314 +285,1376 @@ body.panel-open #bar{z-index:1400}
 </aside>
 <script>
 //==DATA-START==
-// Netherlands student trip data. Prices are per-student estimates in USD unless
-// noted; EUR prices are converted at TRIP.fx.EUR. Edit here, then run
+// Netherlands student trip data. Prices are per-student estimates in VND unless
+// noted; other currencies are converted at TRIP.fx. Edit here, then run
 // `node scripts/check.mjs` and `node scripts/smoke.mjs`.
-const CK="cb1_4dt6_1_b5fc5b5204dd3e9d89b2b612"; // CARTO key: visible in page source
-const OSM="© OpenStreetMap contributors",CA=OSM+' © <a href="https://carto.com/attributions">CARTO</a>';
 const TILES={
- voyager:{name:"Clean (CARTO Voyager)",url:"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key="+CK,options:{subdomains:"abcd",maxZoom:19,attribution:CA}},
- positron:{name:"Light grey (CARTO Positron)",url:"https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png?key="+CK,options:{subdomains:"abcd",maxZoom:19,attribution:CA}},
- osm:{name:"OpenStreetMap standard",url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",options:{maxZoom:19,attribution:OSM}}
+ "voyager": {
+  "name": "Clean (CARTO Voyager)",
+  "url": "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_4dt6_1_b5fc5b5204dd3e9d89b2b612",
+  "options": {
+   "subdomains": "abcd",
+   "maxZoom": 19,
+   "attribution": "© OpenStreetMap contributors © <a href=\"https://carto.com/attributions\">CARTO</a>"
+  }
+ }
 };
 const FAMILIES={
- intercity:{label:"NS Intercity",color:"#d6336c"},
- airport:{label:"Airport train",color:"#7048e8"}
+ "intercity": {
+  "label": "NS Intercity",
+  "color": "#d6336c"
+ },
+ "airport": {
+  "label": "Airport train",
+  "color": "#7048e8"
+ },
+ "optional": {
+  "label": "Optional suggestion",
+  "color": "#2f9e44"
+ }
 };
 const MODES={
- "Intercity train":{label:"NS Intercity train",family:"intercity"},
- "Airport train":{label:"NS airport train",family:"airport"}
+ "Intercity train": {
+  "label": "NS Intercity train",
+  "family": "intercity"
+ },
+ "Airport train": {
+  "label": "NS airport train",
+  "family": "airport"
+ }
 };
 const TRIP={
- title:"Netherlands Study Trip",
- subtitle:"The Hague base · ISS classes · 6–15 September 2027",
- startDate:"2027-09-06",
- endDate:"2027-09-15",
- base:"The Hague",
- nights:9,
- fx:{EUR:1.0754,asOf:"14 Dec 2026",note:"Frankfurter / ECB reference rate"},
- places:[
+ "title": "Netherlands Study Trip",
+ "subtitle": "The Hague base · ISS classes · 6–15 September 2027",
+ "startDate": "2027-09-06",
+ "endDate": "2027-09-15",
+ "base": "The Hague",
+ "nights": 9,
+ "fx": {
+  "EUR": 28300,
+  "USD": 26300,
+  "asOf": "15 Dec 2026",
+  "note": "Budget planning rates: €1 = 28,300 ₫ and $1 = 26,300 ₫"
+ },
+ "places": [
   {
-   id:"the-hague",name:"The Hague",region:"South Holland",kind:"base",ll:[52.0807,4.3125],days:[1,2,3,4,5],
-   photos:["img/the-hague-1.jpg","img/the-hague-2.jpg","img/the-hague-3.jpg","img/the-hague-4.jpg"],
-   summary:"Home base for all nine nights: ISS classes on weekdays, historic squares and the Scheveningen coast on the doorstep.",
-   whatYouDo:[
+   "id": "the-hague",
+   "name": "The Hague",
+   "region": "South Holland",
+   "kind": "base",
+   "ll": [
+    52.0807,
+    4.3125
+   ],
+   "days": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "photos": [
+    "img/the-hague-1.jpg",
+    "img/the-hague-2.jpg",
+    "img/the-hague-3.jpg",
+    "img/the-hague-4.jpg",
+    "img/the-hague-5.jpg",
+    "img/the-hague-6.jpg",
+    "img/the-hague-7.jpg",
+    "img/the-hague-8.jpg",
+    "img/the-hague-9.jpg",
+    "img/the-hague-10.jpg"
+   ],
+   "summary": "Home base for all nine nights: ISS classes on weekdays, historic squares and the Scheveningen coast on the doorstep.",
+   "whatYouDo": [
     "Attend classes at ISS, Kortenaerkade 12 (Tue 7 – Fri 10 September).",
     "Orientation walk: Binnenhof and Hofvijver exterior, Grote Markt and the Passage.",
-    "Mauritshuis late afternoon: Vermeer's Girl with a Pearl Earring and Rembrandt's The Anatomy Lesson (Day 4, after class).",
+    "Optional Mauritshuis visit after class: Vermeer's Girl with a Pearl Earring and Rembrandt's The Anatomy Lesson (admission not included in the package).",
     "Free time: Scheveningen beach and pier by tram, a brown café, or a relaxed dinner around Grote Markt."
    ],
-   meals:"$42/day allowance: supermarket breakfast, lunch near ISS, dinner in the city. The Day 1 welcome dinner and optional Day 5 group dinner are inside this allowance.",
-   budgeted:[
+   "meals": "The daily meal allowance covers supermarket breakfast, lunch near ISS, dinner in the city and snacks. The welcome dinner on Day 1 and the optional group dinner on Day 5 are inside this allowance.",
+   "budgeted": [
     "9 nights in a Hague hostel bed — allowance set by the organiser, not yet booked",
-    "Mauritshuis standard adult ticket (€21)",
-    "The Hague local tram/bus allowance for ISS and the city"
+    "The Hague local tram/bus allowance for ISS and the city",
+    "Mauritshuis admission is optional and not included in the package price"
    ],
-   budgetUsd:48,transport:null,
-   tips:[
+   "transport": null,
+   "tips": [
     "Accommodation is a budget allowance, not a booking. The exact tram/bus route to ISS depends on the final address.",
     "The Binnenhof is under long-term renovation; the exterior and Hofvijver are still worth the walk.",
-    "EU-resident students may qualify for the Mauritshuis €4 after-4pm ticket (ticket office 16:00–17:30, visit until 18:00); the budget uses the full €21 price.",
+    "Mauritshuis admission is not included in the package price; EU-resident students may qualify for the €4 after-4pm ticket (ticket office 16:00–17:30, visit until 18:00).",
     "Bring a rain jacket — September showers are common."
-   ]
+   ],
+   "budgetVnd": 1132000
   },
   {
-   id:"amsterdam",name:"Amsterdam",region:"North Holland",kind:"full",ll:[52.3710,4.8940],days:[6],
-   photos:["img/amsterdam-1.jpg","img/amsterdam-2.jpg","img/amsterdam-3.jpg","img/amsterdam-4.jpg"],
-   summary:"Golden Age art, gabled canal houses and a boat-level view of the city — a full Saturday in the capital.",
-   whatYouDo:[
+   "id": "amsterdam",
+   "name": "Amsterdam",
+   "region": "North Holland",
+   "kind": "full",
+   "ll": [
+    52.371,
+    4.894
+   ],
+   "days": [
+    6
+   ],
+   "photos": [
+    "img/amsterdam-1.jpg",
+    "img/amsterdam-2.jpg",
+    "img/amsterdam-3.jpg",
+    "img/amsterdam-4.jpg",
+    "img/amsterdam-5.jpg",
+    "img/amsterdam-6.jpg",
+    "img/amsterdam-7.jpg",
+    "img/amsterdam-8.jpg",
+    "img/amsterdam-9.jpg",
+    "img/amsterdam-10.jpg"
+   ],
+   "summary": "Golden Age art, gabled canal houses and a boat-level view of the city — a full Saturday in the capital.",
+   "whatYouDo": [
     "Take an early NS Intercity from Den Haag Centraal to Amsterdam Centraal (about 55 minutes).",
     "Rijksmuseum timed-entry visit: Dutch Golden Age galleries, allow 2–3 hours.",
     "Walk Damrak and the canal ring into the Jordaan for lunch and gabled-house views.",
     "One-hour canal cruise booked in advance; finish with free time around the Nine Streets."
    ],
-   meals:"$42/day: breakfast on the go or from a supermarket, lunch in the Jordaan, casual dinner before the train back.",
-   budgeted:[
+   "meals": "The daily meal allowance covers breakfast on the go or from a supermarket, lunch in the Jordaan, and a casual dinner before the train back.",
+   "budgeted": [
     "Return NS Intercity train (2 × €15.30)",
     "Local tram/metro allowance",
     "Rijksmuseum 2027 adult ticket (€26.50)",
     "One-hour canal cruise (up to €20)"
    ],
-   budgetUsd:94,
-   transport:{mode:"Intercity train",label:"NS Intercity to Amsterdam Centraal",minutes:55,roundTripUsd:43,note:"$33 return train + $10 local transit"},
-   tips:[
+   "transport": {
+    "mode": "Intercity train",
+    "label": "NS Intercity to Amsterdam Centraal",
+    "minutes": 55,
+    "note": "Return Intercity + local tram/metro allowance",
+    "roundTripVnd": 1148980
+   },
+   "tips": [
     "Saturday is busy: book the Rijksmuseum and canal cruise time slots ahead.",
     "Anne Frank House is optional and needs its own timed booking; it is not in the budget.",
     "Keep an eye on your bag around Damrak and Amsterdam Centraal."
-   ]
+   ],
+   "budgetVnd": 2464930
   },
   {
-   id:"rotterdam",name:"Rotterdam",region:"South Holland",kind:"full",ll:[51.9200,4.4890],days:[7],
-   photos:["img/rotterdam-1.jpg","img/rotterdam-2.jpg","img/rotterdam-3.jpg","img/rotterdam-4.jpg"],
-   summary:"Modern architecture, a covered food hall and harbour views — a sharp contrast to The Hague's historic streets.",
-   whatYouDo:[
+   "id": "rotterdam",
+   "name": "Rotterdam",
+   "region": "South Holland",
+   "kind": "full",
+   "ll": [
+    51.92,
+    4.489
+   ],
+   "days": [
+    7
+   ],
+   "photos": [
+    "img/rotterdam-1.jpg",
+    "img/rotterdam-2.jpg",
+    "img/rotterdam-3.jpg",
+    "img/rotterdam-4.jpg",
+    "img/rotterdam-5.jpg",
+    "img/rotterdam-6.jpg",
+    "img/rotterdam-7.jpg",
+    "img/rotterdam-8.jpg",
+    "img/rotterdam-9.jpg",
+    "img/rotterdam-10.jpg"
+   ],
+   "summary": "Modern architecture, a covered food hall and harbour views — a sharp contrast to The Hague's historic streets.",
+   "whatYouDo": [
     "Train from Den Haag HS to Rotterdam, then metro/tram to Blaak for Markthal.",
     "Kijk-Kubus: step inside a fully furnished cube house and see how people live in a tilted room.",
-    "Euromast: observation decks at 112 m for a skyline-and-port panorama.",
+    "Optional Euromast visit (admission not included in the package): observation decks at 112 m for a skyline-and-port panorama.",
     "Walk the waterfront via Erasmusbrug and Oude Haven; have dinner before heading back."
    ],
-   meals:"$42/day: coffee or a stroopwafel snack at Markthal, lunch from the market stalls, casual dinner by Oude Haven.",
-   budgeted:[
+   "meals": "The daily meal allowance covers a coffee or stroopwafel snack at Markthal, lunch from the market stalls, and a casual dinner by Oude Haven.",
+   "budgeted": [
     "Return NS Intercity train from Den Haag HS (2 × €6.20)",
     "Local metro/tram allowance",
-    "Euromast general admission (€17.50)",
     "Kijk-Kubus entry (€3.50)"
    ],
-   budgetUsd:45,
-   transport:{mode:"Intercity train",label:"NS Intercity to Rotterdam Centraal",minutes:25,roundTripUsd:22,note:"$13 return from Den Haag HS + $9 local transit"},
-   tips:[
+   "transport": {
+    "mode": "Intercity train",
+    "label": "NS Intercity to Rotterdam Centraal",
+    "minutes": 25,
+    "note": "Return Intercity from Den Haag HS + local metro/tram allowance",
+    "roundTripVnd": 520720
+   },
+   "tips": [
     "Markthal food stalls are busiest around midday; eat early or a little later.",
     "Kijk-Kubus is open daily 11:00–17:00; the staircase is steep and narrow.",
-    "Check Euromast's website for last admission and visibility before you go up."
-   ]
+    "Euromast admission is not included in the package price; add it on the day if you want to go up, and check last admission before you go."
+   ],
+   "budgetVnd": 619770
   },
   {
-   id:"leiden",name:"Leiden",region:"South Holland",kind:"half",ll:[52.1586,4.4907],days:[8],
-   photos:["img/leiden-1.jpg","img/leiden-2.jpg","img/leiden-3.jpg","img/leiden-4.jpg"],
-   summary:"Half-day excursion: the Netherlands' oldest botanical garden, quiet canals and a working windmill — then back to The Hague for a free afternoon.",
-   whatYouDo:[
+   "id": "leiden",
+   "name": "Leiden",
+   "region": "South Holland",
+   "kind": "half",
+   "ll": [
+    52.1586,
+    4.4907
+   ],
+   "days": [
+    8
+   ],
+   "photos": [
+    "img/leiden-1.jpg",
+    "img/leiden-2.jpg",
+    "img/leiden-3.jpg",
+    "img/leiden-4.jpg"
+   ],
+   "summary": "Half-day excursion: the Netherlands' oldest botanical garden, quiet canals and a working windmill — then back to The Hague for a free afternoon.",
+   "whatYouDo": [
     "Train from Den Haag HS to Leiden Centraal (about 13 minutes), then walk into the old centre.",
-    "Hortus botanicus Leiden: glasshouses, the systematic garden and trees planted centuries ago.",
+    "Hortus botanicus Leiden (optional ticket, not included in the package): glasshouses, the systematic garden and trees planted centuries ago.",
     "Walk Rapenburg and the Koornbrug, then spot Molen De Valk from the canal.",
     "Lunch in the centre and take an early-afternoon train back; the rest of the day is free in The Hague."
    ],
-   meals:"$42/day: breakfast in The Hague, lunch in Leiden, dinner back in The Hague; the free afternoon leaves time for a supermarket dinner.",
-   budgeted:[
+   "meals": "The daily meal allowance covers breakfast in The Hague, lunch in Leiden and dinner back in The Hague; the free afternoon leaves time for a supermarket dinner.",
+   "budgeted": [
     "Return NS Intercity train from Den Haag HS (2 × €4.90)",
-    "Hortus botanicus adult ticket (€14.75)",
-    "No local transit needed — the centre is walkable"
+    "No local transit needed — the centre is walkable",
+    "Hortus botanicus admission is optional and not included in the package price"
    ],
-   budgetUsd:27,
-   transport:{mode:"Intercity train",label:"NS Intercity to Leiden Centraal",minutes:13,roundTripUsd:11,note:"$11 return from Den Haag HS; town is walkable"},
-   tips:[
+   "transport": {
+    "mode": "Intercity train",
+    "label": "NS Intercity to Leiden Centraal",
+    "minutes": 13,
+    "note": "Return Intercity from Den Haag HS; town is walkable",
+    "roundTripVnd": 277340
+   },
+   "tips": [
     "Hortus opens at 09:00 and closes at 18:00 through 20 September; go early.",
-    "Student and online rates exist, but eligibility varies; the budget uses the full €14.75 adult price.",
+    "Hortus botanicus admission is not included in the package; buy a ticket on the day if you choose this option.",
     "Free afternoon idea: Scheveningen beach, a Hague brown café, or an early pack for departure."
-   ]
+   ],
+   "optional": true,
+   "budgetVnd": 277340
   },
   {
-   id:"utrecht",name:"Utrecht",region:"Utrecht",kind:"full",ll:[52.0907,5.1214],days:[9],
-   photos:["img/utrecht-1.jpg","img/utrecht-2.jpg","img/utrecht-3.jpg","img/utrecht-4.jpg"],
-   summary:"Canals with wharf-cellars, cosy streets and the Dom Tower — a relaxed weekday city day.",
-   whatYouDo:[
+   "id": "utrecht",
+   "name": "Utrecht",
+   "region": "Utrecht",
+   "kind": "full",
+   "ll": [
+    52.0907,
+    5.1214
+   ],
+   "days": [
+    9
+   ],
+   "photos": [
+    "img/utrecht-1.jpg",
+    "img/utrecht-2.jpg",
+    "img/utrecht-3.jpg",
+    "img/utrecht-4.jpg"
+   ],
+   "summary": "Canals with wharf-cellars, cosy streets and the Dom Tower — a relaxed weekday city day.",
+   "whatYouDo": [
     "NS Intercity from Den Haag Centraal to Utrecht Centraal (about 41 minutes).",
-    "Join the guided Dom Tower climb: 465 steps and the best rooftop view in the city.",
+    "Optional Dom Tower climb (ticket not included in the package): 465 steps and the best rooftop view in the city.",
     "Walk the Oudegracht and its lower wharf-cellars; have coffee or lunch at a canal-side café.",
     "Free time in the old centre, plus an optional exterior look at the Rietveld Schröder House."
    ],
-   meals:"$42/day: breakfast in The Hague, lunch at the Oudegracht, dinner back in The Hague or near Utrecht Centraal.",
-   budgeted:[
+   "meals": "The daily meal allowance covers breakfast in The Hague, lunch at the Oudegracht, and dinner back in The Hague or near Utrecht Centraal.",
+   "budgeted": [
     "Return NS Intercity train (2 × €14.70)",
     "Local bus/tram allowance",
-    "Dom Tower regular guided staircase tour, adult (€15.50)"
+    "Dom Tower admission is optional and not included in the package price"
    ],
-   budgetUsd:55,
-   transport:{mode:"Intercity train",label:"NS Intercity to Utrecht Centraal",minutes:41,roundTripUsd:38,note:"$32 return train + $6 local transit"},
-   tips:[
-    "Book the Dom Tower time slot online; the climb is guided and leaves in groups.",
+   "transport": {
+    "mode": "Intercity train",
+    "label": "NS Intercity to Utrecht Centraal",
+    "minutes": 41,
+    "note": "Return Intercity + local bus/tram allowance",
+    "roundTripVnd": 1001820
+   },
+   "tips": [
+    "If you climb the Dom Tower, book a time slot online; the climb is guided and leaves in groups.",
     "No large bags up the tower — free lockers are provided.",
-    "Rietveld Schröder House interior visits need a separate pre-booked ticket; not in this budget."
-   ]
+    "Dom Tower and Rietveld Schröder House interior tickets are not included in the package; book separately if you want them."
+   ],
+   "optional": true,
+   "budgetVnd": 1001820
   },
   {
-   id:"schiphol",name:"Schiphol Airport",region:"North Holland",kind:"airport",ll:[52.3105,4.7683],days:[1,10],
-   photos:["img/schiphol-1.jpg","img/schiphol-2.jpg","img/schiphol-3.jpg"],
-   summary:"Arrival and departure gateway: direct NS trains link Schiphol with The Hague in about 36 minutes.",
-   whatYouDo:[
+   "id": "schiphol",
+   "name": "Schiphol Airport",
+   "region": "North Holland",
+   "kind": "airport",
+   "ll": [
+    52.3105,
+    4.7683
+   ],
+   "days": [
+    1,
+    10
+   ],
+   "photos": [
+    "img/schiphol-1.jpg",
+    "img/schiphol-2.jpg",
+    "img/schiphol-3.jpg"
+   ],
+   "summary": "Arrival and departure gateway: direct NS trains link Schiphol with The Hague in about 36 minutes.",
+   "whatYouDo": [
     "Day 1: land, clear passport control, buy an NS e-ticket or tap in with a contactless card, and take the train to The Hague.",
     "Day 10: train back to Schiphol with at least 3 hours before your flight; check in and drop bags.",
     "Buy groceries or a SIM/eSIM at the airport only if you still need them; The Hague is cheaper for snacks."
    ],
-   meals:"$42/day: the Day 1 dinner is the welcome dinner in The Hague; Day 10 keeps the normal meal allowance for airport or station food.",
-   budgeted:[
+   "meals": "The daily meal allowance covers the Day 1 welcome dinner in The Hague; Day 10 keeps the normal meal allowance for airport or station food.",
+   "budgeted": [
     "Return NS airport train (2 × €11.10)",
     "No local transit needed — the station is under the terminal"
    ],
-   budgetUsd:24,
-   transport:{mode:"Airport train",label:"NS train to Amsterdam Airport Schiphol",minutes:36,roundTripUsd:24,note:"2 × €11.10 = $24 return"},
-   tips:[
+   "transport": {
+    "mode": "Airport train",
+    "label": "NS train to Amsterdam Airport Schiphol",
+    "minutes": 36,
+    "note": "2 × €11.10 = €22.20 return",
+    "roundTripVnd": 628260
+   },
+   "tips": [
     "Direct trains run between Schiphol and Den Haag Centraal; check the board for the next departure.",
     "A contactless debit/credit card or NS e-ticket works; keep enough time for luggage.",
-    "International flights, visa and insurance are outside this ground budget."
-   ]
+    "Flights, visa and travel insurance are included in the student package budget; personal spending is not."
+   ],
+   "budgetVnd": 628260
   }
  ],
- days:[
-  {n:1,date:"Mon 6 Sep",placeId:"the-hague",title:"Land at Schiphol & settle into The Hague",blocks:[
-   {when:"Morning",text:"Land at Amsterdam Airport Schiphol; clear passport control and collect your bags."},
-   {when:"Midday",text:"Take the NS train to Den Haag Centraal (about 36 min) and check into the Hague hostel."},
-   {when:"Afternoon",text:"Supermarket run for breakfast and snacks, then an orientation walk around Binnenhof and Hofvijver, Grote Markt and the Passage."},
-   {when:"Evening",text:"Welcome dinner together in the city centre — inside the $42 meal allowance."}
-  ],mealsNote:"All meals inside the $42 daily allowance; the welcome dinner is not an extra charge.",transportNote:"Airport train one way: $12 budgeted today. The $25 local transit allowance covers the class-week tram/bus rides.",budgetUsd:92},
-  {n:2,date:"Tue 7 Sep",placeId:"the-hague",title:"ISS class day 1",blocks:[
-   {when:"Morning",text:"ISS class day 1 at Kortenaerkade 12. Bring ID, a water bottle and a notebook."},
-   {when:"Midday",text:"Lunch near campus, then classes continue."},
-   {when:"After class",text:"Free time: walk along the canal or rest off jet lag."},
-   {when:"Evening",text:"Cook together or eat out; keep dinner to about $19."}
-  ],mealsNote:"Breakfast at the hostel or supermarket, lunch near ISS, dinner in the city — $42 total.",transportNote:"Tram/bus to ISS from the local transit allowance.",budgetUsd:85},
-  {n:3,date:"Wed 8 Sep",placeId:"the-hague",title:"ISS class day 2 + old centre walk",blocks:[
-   {when:"Morning",text:"ISS class day 2."},
-   {when:"After class",text:"Walk Binnenhof and Hofvijver exterior, Grote Markt and the Passage; the Binnenhof itself is under renovation."},
-   {when:"Evening",text:"Free evening — try a Dutch brown café or cook at the hostel."}
-  ],mealsNote:"$42 meal allowance.",transportNote:"Local tram/bus allowance to ISS.",budgetUsd:85},
-  {n:4,date:"Thu 9 Sep",placeId:"the-hague",title:"ISS class day 3 + Mauritshuis evening",blocks:[
-   {when:"Morning",text:"ISS class day 3."},
-   {when:"After class",text:"Mauritshuis: use the standard ticket budgeted here. The museum is open until 18:00; EU residents can ask about the €4 after-4pm rate (ticket office 16:00–17:30)."},
-   {when:"Evening",text:"Dinner in the city centre."}
-  ],mealsNote:"$42 meal allowance.",transportNote:"Local tram/bus allowance to ISS and the museum.",budgetUsd:110},
-  {n:5,date:"Fri 10 Sep",placeId:"the-hague",title:"ISS class day 4 + free evening",blocks:[
-   {when:"Morning",text:"ISS class day 4."},
-   {when:"After class",text:"Finish classes, swap notes and take a group photo."},
-   {when:"Evening",text:"Optional group dinner — inside the normal $19 dinner allowance, not an extra charge."}
-  ],mealsNote:"$42 meal allowance; the group dinner is part of it.",transportNote:"Local tram/bus allowance to ISS.",budgetUsd:85},
-  {n:6,date:"Sat 11 Sep",placeId:"amsterdam",title:"Amsterdam: Rijksmuseum, canals & cruise",blocks:[
-   {when:"Early",text:"Train from Den Haag Centraal to Amsterdam Centraal (about 55 min)."},
-   {when:"Morning",text:"Rijksmuseum timed slot; allow 2–3 hours for the Golden Age galleries."},
-   {when:"Afternoon",text:"Lunch in the Jordaan, then a one-hour canal cruise and a wander through the canal ring."},
-   {when:"Evening",text:"Casual dinner, then the train back to The Hague."}
-  ],mealsNote:"Breakfast on the go, lunch in the Jordaan, dinner in Amsterdam — all inside $42.",transportNote:"Return Intercity $33 + $10 local tram/metro; the hotel is in The Hague.",budgetUsd:183},
-  {n:7,date:"Sun 12 Sep",placeId:"rotterdam",title:"Rotterdam: Markthal, Cube Houses & Euromast",blocks:[
-   {when:"Morning",text:"Train from Den Haag HS to Rotterdam Centraal (about 21 min), then metro/tram to Blaak and Markthal."},
-   {when:"Midday",text:"Lunch from the Markthal stalls, then Kijk-Kubus (open daily 11:00–17:00)."},
-   {when:"Afternoon",text:"Euromast observation decks, then walk the waterfront and Erasmusbrug."},
-   {when:"Evening",text:"Dinner near Oude Haven, then train back to The Hague."}
-  ],mealsNote:"$42 meal allowance: breakfast in The Hague, market lunch, casual dinner.",transportNote:"Return Intercity from Den Haag HS $13 + $9 local metro/tram.",budgetUsd:128},
-  {n:8,date:"Mon 13 Sep",placeId:"leiden",title:"Leiden half-day → free afternoon in The Hague",blocks:[
-   {when:"Early",text:"Train from Den Haag HS to Leiden Centraal (about 13 min)."},
-   {when:"Morning",text:"Hortus botanicus Leiden from opening, then walk Rapenburg and the Koornbrug."},
-   {when:"Midday",text:"Lunch in Leiden, then an early-afternoon train back to The Hague."},
-   {when:"Afternoon & evening",text:"Free time in The Hague: Scheveningen beach, a café, or packing. Dinner is yours to choose."}
-  ],mealsNote:"$42 meal allowance: lunch in Leiden, breakfast and dinner in The Hague.",transportNote:"Return Intercity from Den Haag HS $11 + $5 Hague local transit for the free afternoon.",budgetUsd:114},
-  {n:9,date:"Tue 14 Sep",placeId:"utrecht",title:"Utrecht: Dom Tower & Oudegracht",blocks:[
-   {when:"Morning",text:"Intercity from Den Haag Centraal to Utrecht Centraal (about 41 min)."},
-   {when:"Late morning",text:"Guided Dom Tower climb: 465 steps, about one hour, with a rooftop view."},
-   {when:"Afternoon",text:"Oudegracht wharf-cellars, lunch and free time in the old centre."},
-   {when:"Evening",text:"Dinner, then the train back to The Hague."}
-  ],mealsNote:"$42 meal allowance: breakfast in The Hague, lunch in Utrecht, dinner back in The Hague or near the station.",transportNote:"Return Intercity $32 + $6 local bus/tram.",budgetUsd:140},
-  {n:10,date:"Wed 15 Sep",placeId:"schiphol",title:"Depart from Amsterdam Airport Schiphol",blocks:[
-   {when:"Morning",text:"Check out and take the NS train to Schiphol (about 36 min). Arrive at least 3 hours before your flight."},
-   {when:"Midday",text:"Check in, bag drop and security; lunch at the airport."},
-   {when:"Afternoon",text:"Flight home. Safe travels!"}
-  ],mealsNote:"Breakfast in The Hague, lunch at the airport — inside the $42 allowance.",transportNote:"Airport train return leg: $12 budgeted today.",budgetUsd:59}
+ "days": [
+  {
+   "n": 1,
+   "date": "Mon 6 Sep",
+   "placeId": "the-hague",
+   "title": "Land at Schiphol & settle into The Hague",
+   "blocks": [
+    {
+     "when": "Morning",
+     "text": "Land at Amsterdam Airport Schiphol; clear passport control and collect your bags."
+    },
+    {
+     "when": "Midday",
+     "text": "Take the NS train to Den Haag Centraal (about 36 min) and check into the Hague hostel."
+    },
+    {
+     "when": "Afternoon",
+     "text": "Supermarket run for breakfast and snacks, then an orientation walk around Binnenhof and Hofvijver, Grote Markt and the Passage."
+    },
+    {
+     "when": "Evening",
+     "text": "Welcome dinner together in the city centre — inside the daily meal allowance."
+    }
+   ],
+   "mealsNote": "All meals are inside the daily meal allowance; the welcome dinner is not an extra charge.",
+   "transportNote": "The airport train is included in the package; local transit for the class week is covered by the local transport line.",
+   "directVnd": 16718480
+  },
+  {
+   "n": 2,
+   "date": "Tue 7 Sep",
+   "placeId": "the-hague",
+   "title": "ISS class day 1",
+   "blocks": [
+    {
+     "when": "Morning",
+     "text": "ISS class day 1 at Kortenaerkade 12. Bring ID, a water bottle and a notebook."
+    },
+    {
+     "when": "Midday",
+     "text": "Lunch near campus, then classes continue."
+    },
+    {
+     "when": "After class",
+     "text": "Free time: walk along the canal or rest off jet lag."
+    },
+    {
+     "when": "Evening",
+     "text": "Cook together or eat out; keep dinner inside the daily allowance."
+    }
+   ],
+   "mealsNote": "Breakfast at the hostel or supermarket, lunch near ISS, dinner in the city — all inside the daily allowance.",
+   "transportNote": "Tram/bus to ISS is covered by the local transport allowance.",
+   "directVnd": 1778000
+  },
+  {
+   "n": 3,
+   "date": "Wed 8 Sep",
+   "placeId": "the-hague",
+   "title": "ISS class day 2 + old centre walk",
+   "blocks": [
+    {
+     "when": "Morning",
+     "text": "ISS class day 2."
+    },
+    {
+     "when": "After class",
+     "text": "Walk Binnenhof and Hofvijver exterior, Grote Markt and the Passage; the Binnenhof itself is under renovation."
+    },
+    {
+     "when": "Evening",
+     "text": "Evening in The Hague — try a Dutch brown café or cook at the hostel."
+    }
+   ],
+   "mealsNote": "Daily meal allowance.",
+   "transportNote": "Local tram/bus allowance to ISS.",
+   "directVnd": 1778000
+  },
+  {
+   "n": 4,
+   "date": "Thu 9 Sep",
+   "placeId": "the-hague",
+   "title": "ISS class day 3 + optional Mauritshuis evening",
+   "blocks": [
+    {
+     "when": "Morning",
+     "text": "ISS class day 3."
+    },
+    {
+     "when": "After class",
+     "text": "Optional Mauritshuis visit (ticket not included in the package): the museum is open until 18:00; EU residents can ask about the €4 after-4pm rate (ticket office 16:00–17:30)."
+    },
+    {
+     "when": "Evening",
+     "text": "Dinner in the city centre."
+    }
+   ],
+   "mealsNote": "Daily meal allowance.",
+   "transportNote": "Local tram/bus allowance to ISS and the museum.",
+   "directVnd": 1778000
+  },
+  {
+   "n": 5,
+   "date": "Fri 10 Sep",
+   "placeId": "the-hague",
+   "title": "ISS class day 4 + free evening",
+   "blocks": [
+    {
+     "when": "Morning",
+     "text": "ISS class day 4."
+    },
+    {
+     "when": "After class",
+     "text": "Finish classes, swap notes and take a group photo."
+    },
+    {
+     "when": "Evening",
+     "text": "Optional group dinner — inside the normal dinner allowance, not an extra charge."
+    }
+   ],
+   "mealsNote": "Daily meal allowance; the group dinner is part of it.",
+   "transportNote": "Local tram/bus allowance to ISS.",
+   "directVnd": 1778000
+  },
+  {
+   "n": 6,
+   "date": "Sat 11 Sep",
+   "placeId": "amsterdam",
+   "title": "Amsterdam: Rijksmuseum, canals & cruise",
+   "blocks": [
+    {
+     "when": "Early",
+     "text": "Train from Den Haag Centraal to Amsterdam Centraal (about 55 min) — mandatory day trip."
+    },
+    {
+     "when": "Morning",
+     "text": "Rijksmuseum timed slot; allow 2–3 hours for the Golden Age galleries."
+    },
+    {
+     "when": "Afternoon",
+     "text": "Lunch in the Jordaan, then a one-hour canal cruise and a wander through the canal ring."
+    },
+    {
+     "when": "Evening",
+     "text": "Casual dinner, then the train back to The Hague."
+    }
+   ],
+   "mealsNote": "Breakfast on the go, lunch in the Jordaan, dinner in Amsterdam — all inside the daily meal allowance.",
+   "transportNote": "Return Intercity + local tram/metro; the hotel is in The Hague.",
+   "directVnd": 4042930
+  },
+  {
+   "n": 7,
+   "date": "Sun 12 Sep",
+   "placeId": "rotterdam",
+   "title": "Rotterdam: Markthal, Cube Houses & Euromast",
+   "blocks": [
+    {
+     "when": "Morning",
+     "text": "Train from Den Haag HS to Rotterdam Centraal (about 21 min), then metro/tram to Blaak and Markthal — mandatory day trip."
+    },
+    {
+     "when": "Midday",
+     "text": "Lunch from the Markthal stalls, then Kijk-Kubus (open daily 11:00–17:00)."
+    },
+    {
+     "when": "Afternoon",
+     "text": "Walk the waterfront and Erasmusbrug; Euromast is optional and not included in the package price."
+    },
+    {
+     "when": "Evening",
+     "text": "Dinner near Oude Haven, then train back to The Hague."
+    }
+   ],
+   "mealsNote": "Daily meal allowance: breakfast in The Hague, market lunch, casual dinner.",
+   "transportNote": "Return Intercity from Den Haag HS + local metro/tram.",
+   "directVnd": 2197770
+  },
+  {
+   "n": 8,
+   "date": "Mon 13 Sep",
+   "placeId": "leiden",
+   "optional": true,
+   "title": "Optional day trip: Leiden (half-day) or Gouda + Kinderdijk",
+   "blocks": [
+    {
+     "when": "Morning",
+     "text": "Choose one optional suggestion: Leiden (half-day) or Gouda + Kinderdijk (full day). Both are green options, not mandatory."
+    },
+    {
+     "when": "Afternoon",
+     "text": "Back in The Hague for a free afternoon, or stay out longer."
+    },
+    {
+     "when": "Evening",
+     "text": "Evening back in The Hague — dinner in the city."
+    }
+   ],
+   "options": [
+    {
+     "name": "Leiden (half-day)",
+     "note": "Cafés, canals and the oldest botanical garden — about 13 minutes by train",
+     "blocks": [
+      {
+       "when": "Morning",
+       "text": "Train from Den Haag HS to Leiden Centraal (about 13 min), then walk Rapenburg and the Koornbrug; optional Hortus botanicus visit (ticket not included)."
+      },
+      {
+       "when": "Afternoon",
+       "text": "Lunch in the old centre and spot Molen De Valk, then take an early-afternoon train back to The Hague."
+      },
+      {
+       "when": "Evening",
+       "text": "Back in The Hague — free time, Scheveningen beach or dinner in the city."
+      }
+     ]
+    },
+    {
+     "name": "Gouda + Kinderdijk",
+     "note": "Cheese, old town and windmills — day trip by train and bus",
+     "blocks": [
+      {
+       "when": "Morning",
+       "text": "Train from Den Haag to Gouda; walk the old town and visit the Gouda Cheese Experience (ticket in the package)."
+      },
+      {
+       "when": "Afternoon",
+       "text": "Bus to Kinderdijk for the windmills and visitor centre (ticket in the package); return by train via Rotterdam."
+      },
+      {
+       "when": "Evening",
+       "text": "Evening back in The Hague — dinner in the city."
+      }
+     ]
+    }
+   ],
+   "mealsNote": "Daily meal allowance: breakfast in The Hague, lunch on the trip, dinner back in The Hague.",
+   "transportNote": "Local transport for the optional day trip is inside the local transport line; the Gouda + Kinderdijk tickets are in the package.",
+   "directVnd": 2770320
+  },
+  {
+   "n": 9,
+   "date": "Tue 14 Sep",
+   "placeId": "utrecht",
+   "optional": true,
+   "title": "Optional day trip: Utrecht, Delft or a free day in The Hague",
+   "blocks": [
+    {
+     "when": "Morning",
+     "text": "Choose one optional suggestion: Utrecht, Delft or a free day in The Hague. Green options — pick what suits the group."
+    },
+    {
+     "when": "Afternoon",
+     "text": "Back in The Hague for the late afternoon, or stay out longer."
+    },
+    {
+     "when": "Evening",
+     "text": "Evening back in The Hague — dinner in the city."
+    }
+   ],
+   "options": [
+    {
+     "name": "Utrecht",
+     "note": "Dom Tower and wharf-cellars — about 41 minutes by train",
+     "blocks": [
+      {
+       "when": "Morning",
+       "text": "Intercity from Den Haag Centraal to Utrecht Centraal (about 41 min); optional Dom Tower climb (ticket not included) or walk the Oudegracht."
+      },
+      {
+       "when": "Afternoon",
+       "text": "Lunch at a canal-side café in the wharf-cellars and free time in the old centre."
+      },
+      {
+       "when": "Evening",
+       "text": "Train back to The Hague; dinner in the city or near the station."
+      }
+     ]
+    },
+    {
+     "name": "Delft",
+     "note": "Historic market square and canals — short tram/train hop",
+     "blocks": [
+      {
+       "when": "Morning",
+       "text": "Tram or train from The Hague to Delft (about 15–20 min); walk Markt, the Nieuwe Kerk and the Oude Kerk."
+      },
+      {
+       "when": "Afternoon",
+       "text": "Canal-side lunch and free time in the old centre, then head back to The Hague."
+      },
+      {
+       "when": "Evening",
+       "text": "Evening back in The Hague — dinner in the city."
+      }
+     ]
+    },
+    {
+     "name": "Free day in The Hague",
+     "note": "Slow morning, beach or an optional museum",
+     "blocks": [
+      {
+       "when": "Morning",
+       "text": "Slow breakfast, then Scheveningen beach and pier, or an optional Mauritshuis visit (ticket not included)."
+      },
+      {
+       "when": "Afternoon",
+       "text": "Explore a Hague neighbourhood or café, or pack and rest before departure."
+      },
+      {
+       "when": "Evening",
+       "text": "Dinner in The Hague."
+      }
+     ]
+    }
+   ],
+   "mealsNote": "Daily meal allowance: breakfast in The Hague, lunch on the trip, dinner back in The Hague.",
+   "transportNote": "Local transport for the optional day trip is inside the local transport line.",
+   "directVnd": 2579820
+  },
+  {
+   "n": 10,
+   "date": "Wed 15 Sep",
+   "placeId": "schiphol",
+   "title": "Depart from Amsterdam Airport Schiphol",
+   "blocks": [
+    {
+     "when": "Morning",
+     "text": "Check out and take the NS train to Schiphol (about 36 min). Arrive at least 3 hours before your flight."
+    },
+    {
+     "when": "Midday",
+     "text": "Check in, bag drop and security; lunch at the airport."
+    },
+    {
+     "when": "Afternoon",
+     "text": "Flight home. Safe travels!"
+    }
+   ],
+   "mealsNote": "Breakfast in The Hague, lunch at the airport — inside the daily meal allowance.",
+   "transportNote": "The airport train return leg is included in the package.",
+   "directVnd": 11259980
+  }
  ],
- rail:{
-  "The Hague>Schiphol":[[52.0807,4.3125],[52.0806,4.3245],[52.0785,4.3440],[52.0675,4.3595],[52.0775,4.3860],[52.1260,4.4320],[52.1663,4.4823],[52.2145,4.5160],[52.2600,4.6220],[52.2935,4.6970],[52.3105,4.7683]],
-  "The Hague>Amsterdam":[[52.0807,4.3125],[52.0806,4.3245],[52.0785,4.3440],[52.0675,4.3595],[52.0775,4.3860],[52.1260,4.4320],[52.1663,4.4823],[52.2145,4.5160],[52.2600,4.6220],[52.2935,4.6970],[52.3105,4.7683],[52.3515,4.8335],[52.3885,4.8375],[52.3791,4.9003],[52.3710,4.8940]],
-  "The Hague>Rotterdam":[[52.0807,4.3125],[52.0750,4.3170],[52.0697,4.3220],[52.0520,4.3370],[52.0395,4.3410],[52.0048,4.3567],[51.9215,4.3920],[51.9244,4.4777],[51.9200,4.4890]],
-  "The Hague>Leiden":[[52.0807,4.3125],[52.0750,4.3170],[52.0697,4.3220],[52.0785,4.3440],[52.0675,4.3595],[52.0775,4.3860],[52.1260,4.4320],[52.1663,4.4823],[52.1586,4.4907]],
-  "The Hague>Utrecht":[[52.0807,4.3125],[52.0806,4.3245],[52.0785,4.3440],[52.0675,4.3595],[52.0435,4.3770],[52.0480,4.4620],[52.0180,4.7050],[52.0855,4.8840],[52.0894,5.1100],[52.0907,5.1214]]
- },
- budget:{
-  categories:[
-   {key:"accommodation",label:"Accommodation",items:[
-    {label:"Hague hostel bed",detail:"9 nights × $30 per student — allowance set by the organiser, not yet booked",amountUsd:270}
-   ],totalUsd:270},
-   {key:"meals",label:"Meals & catering",items:[
-    {label:"Breakfast",detail:"10 days × $7 — supermarket or simple hostel breakfast",amountUsd:70},
-    {label:"Lunch",detail:"10 days × $12 — sandwich, café lunch or packed lunch",amountUsd:120},
-    {label:"Dinner",detail:"10 days × $19 — casual restaurant, takeaway or group kitchen; includes the welcome dinner",amountUsd:190},
-    {label:"Snacks & water",detail:"10 days × $4 — coffee, fruit and a refillable water bottle",amountUsd:40}
-   ],totalUsd:420},
-   {key:"transport",label:"Transport",items:[
-    {label:"Airport train return",detail:"2 × €11.10 Schiphol ↔ Den Haag Centraal, about 36 min",amountUsd:24},
-    {label:"The Hague local transit",detail:"About 10 tram/bus rides for ISS and the city — allowance",amountUsd:25},
-    {label:"Amsterdam",detail:"Return Intercity $33 (2 × €15.30) + $10 local tram/metro",amountUsd:43},
-    {label:"Rotterdam",detail:"Return Intercity from Den Haag HS $13 (2 × €6.20) + $9 local metro/tram",amountUsd:22},
-    {label:"Leiden",detail:"Return Intercity from Den Haag HS $11 (2 × €4.90); the centre is walkable",amountUsd:11},
-    {label:"Utrecht",detail:"Return Intercity $32 (2 × €14.70) + $6 local bus/tram",amountUsd:38}
-   ],totalUsd:163},
-   {key:"activities",label:"Activities & tickets",items:[
-    {label:"The Hague — Mauritshuis",detail:"Standard adult €21 = $23. The €4 after-4pm rate is for EU residents only and is an optional saving, not counted.",amountUsd:23},
-    {label:"Amsterdam — Rijksmuseum + canal cruise",detail:"Rijksmuseum 2027 adult €26.50 ($29) + one-hour canal cruise up to €20 ($22)",amountUsd:51},
-    {label:"Rotterdam — Euromast + Kijk-Kubus",detail:"Euromast general €17.50 ($19) + Kijk-Kubus €3.50 ($4)",amountUsd:23},
-    {label:"Leiden — Hortus botanicus",detail:"Adult €14.75 ($16); canals, Koornbrug and windmill exterior are free",amountUsd:16},
-    {label:"Utrecht — Dom Tower",detail:"Regular guided staircase tour, adult €15.50 ($17)",amountUsd:17}
-   ],totalUsd:130}
+ "rail": {
+  "The Hague>Schiphol": [
+   [
+    52.0807,
+    4.3125
+   ],
+   [
+    52.0806,
+    4.3245
+   ],
+   [
+    52.0785,
+    4.344
+   ],
+   [
+    52.0675,
+    4.3595
+   ],
+   [
+    52.0775,
+    4.386
+   ],
+   [
+    52.126,
+    4.432
+   ],
+   [
+    52.1663,
+    4.4823
+   ],
+   [
+    52.2145,
+    4.516
+   ],
+   [
+    52.26,
+    4.622
+   ],
+   [
+    52.2935,
+    4.697
+   ],
+   [
+    52.3105,
+    4.7683
+   ]
   ],
-  subtotalUsd:983,
-  contingencyUsd:98,
-  totalUsd:1081,
-  dayShareOfContingency:98,
-  exclusions:[
-   "International flights to and from Amsterdam — fares vary by departure city and booking date",
-   "Schengen visa fees, travel insurance and airport transfers at home",
-   "Personal shopping, souvenirs, drinks beyond the meal allowance, laundry and extra snacks",
-   "Optional extras: Anne Frank House, Rietveld Schröder House interior, extra museums and taxis"
+  "The Hague>Amsterdam": [
+   [
+    52.0807,
+    4.3125
+   ],
+   [
+    52.0806,
+    4.3245
+   ],
+   [
+    52.0785,
+    4.344
+   ],
+   [
+    52.0675,
+    4.3595
+   ],
+   [
+    52.0775,
+    4.386
+   ],
+   [
+    52.126,
+    4.432
+   ],
+   [
+    52.1663,
+    4.4823
+   ],
+   [
+    52.2145,
+    4.516
+   ],
+   [
+    52.26,
+    4.622
+   ],
+   [
+    52.2935,
+    4.697
+   ],
+   [
+    52.3105,
+    4.7683
+   ],
+   [
+    52.3515,
+    4.8335
+   ],
+   [
+    52.3885,
+    4.8375
+   ],
+   [
+    52.3791,
+    4.9003
+   ],
+   [
+    52.371,
+    4.894
+   ]
   ],
-  notes:[
-   "Budgeted (estimate), not prepaid: nothing here is booked or paid by the organiser. Each student spends these amounts themselves.",
-   "Prices checked 15 December 2026 in EUR and converted at 1 EUR = 1.0754 USD (14 Dec 2026). Train fares are NS second-class 'from' prices.",
-   "Meals are planned at $42/day: supermarket breakfasts, casual lunches and dinners, including the welcome dinner. The optional Day 5 group dinner uses the normal dinner allowance.",
-   "The $30/night Hague hostel bed is an organiser allowance, not a confirmed rate. No hostel or neighbourhood has been booked.",
-   "Contingency is 10% of the planned ground costs, rounded to the nearest dollar: a cushion inside the total, not extra spending money.",
-   "Keukenhof Gardens is closed in September (2027 season: 18 March – 9 May), so the half-day excursion is Leiden instead.",
-   "Check opening hours and book timed tickets (Rijksmuseum, canal cruise, Dom Tower) before you travel."
+  "The Hague>Rotterdam": [
+   [
+    52.0807,
+    4.3125
+   ],
+   [
+    52.075,
+    4.317
+   ],
+   [
+    52.0697,
+    4.322
+   ],
+   [
+    52.052,
+    4.337
+   ],
+   [
+    52.0395,
+    4.341
+   ],
+   [
+    52.0048,
+    4.3567
+   ],
+   [
+    51.9215,
+    4.392
+   ],
+   [
+    51.9244,
+    4.4777
+   ],
+   [
+    51.92,
+    4.489
+   ]
+  ],
+  "The Hague>Leiden": [
+   [
+    52.0807,
+    4.3125
+   ],
+   [
+    52.075,
+    4.317
+   ],
+   [
+    52.0697,
+    4.322
+   ],
+   [
+    52.0785,
+    4.344
+   ],
+   [
+    52.0675,
+    4.3595
+   ],
+   [
+    52.0775,
+    4.386
+   ],
+   [
+    52.126,
+    4.432
+   ],
+   [
+    52.1663,
+    4.4823
+   ],
+   [
+    52.1586,
+    4.4907
+   ]
+  ],
+  "The Hague>Utrecht": [
+   [
+    52.0807,
+    4.3125
+   ],
+   [
+    52.0806,
+    4.3245
+   ],
+   [
+    52.0785,
+    4.344
+   ],
+   [
+    52.0675,
+    4.3595
+   ],
+   [
+    52.0435,
+    4.377
+   ],
+   [
+    52.048,
+    4.462
+   ],
+   [
+    52.018,
+    4.705
+   ],
+   [
+    52.0855,
+    4.884
+   ],
+   [
+    52.0894,
+    5.11
+   ],
+   [
+    52.0907,
+    5.1214
+   ]
   ]
  },
- credits:[
-  {file:"the-hague-1.jpg",title:"Het verlichte Binnenhof met Hofvijver bij avond",author:"MatteoNL97",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Het_verlichte_Binnenhof_met_Hofvijver_bij_avond.jpg"},
-  {file:"the-hague-2.jpg",title:"Den Haag Skyline 1",author:"Zairon",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Den_Haag_Skyline_1.jpg"},
-  {file:"the-hague-3.jpg",title:"Friedenspalast Den Haag (100MP)",author:"Thomas Wolf, www.foto-tw.de",license:"CC BY-SA 3.0 de",sourceUrl:"https://commons.wikimedia.org/wiki/File:Friedenspalast_Den_Haag_(100MP).jpg"},
-  {file:"the-hague-4.jpg",title:"Den Haag Scheveningen Pier 32",author:"Zairon",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Den_Haag_Scheveningen_Pier_32.jpg"},
-  {file:"amsterdam-1.jpg",title:"Amsterdam Canal Houses (Unsplash)",author:"Kaci Baum",license:"CC0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Amsterdam_Canal_Houses_(Unsplash).jpg"},
-  {file:"amsterdam-2.jpg",title:"Colorful canal houses at golden hour in Damrak avenue Amsterdam the Netherlands",author:"Basile Morin",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Colorful_canal_houses_at_golden_hour_in_Damrak_avenue_Amsterdam_the_Netherlands.jpg"},
-  {file:"amsterdam-3.jpg",title:"South facade of the Rijksmuseum Amsterdam (DSCF0528)",author:"Trougnouf (Benoit Brummer)",license:"CC BY 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:South_facade_of_the_Rijksmuseum_Amsterdam_(DSCF0528).jpg"},
-  {file:"amsterdam-4.jpg",title:"Toeristenboot Amsterdam",author:"Vitaly Volkov",license:"CC BY 2.5",sourceUrl:"https://commons.wikimedia.org/wiki/File:Toeristenboot_Amsterdam.JPG"},
-  {file:"rotterdam-1.jpg",title:"Markthal Rotterdam 2024-12-02",author:"Andy Li",license:"CC0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Markthal_Rotterdam_2024-12-02.jpg"},
-  {file:"rotterdam-2.jpg",title:"Cube houses (DSC 3076)",author:"Trougnouf (Benoit Brummer)",license:"CC BY 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Cube_houses_(DSC_3076).jpg"},
-  {file:"rotterdam-3.jpg",title:"Rotterdam euromast",author:"F.Eveleens",license:"CC BY-SA 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Rotterdam_euromast.jpg"},
-  {file:"rotterdam-4.jpg",title:"A view of Rotterdam, taken from the roof of the Maassilo, Rotterdam, The Netherlands",author:"Rob Oo",license:"CC BY 2.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:A_view_of_Rotterdam,_taken_from_the_roof_of_the_Maassilo,_Rotterdam,_The_Netherlands.jpg"},
-  {file:"leiden-1.jpg",title:"Hortus Botanicus Leiden - De Wintertuin",author:"Tubantia",license:"CC BY-SA 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Hortus_Botanicus_Leiden_-_De_Wintertuin.JPG"},
-  {file:"leiden-2.jpg",title:"Rapenburg Leiden Centrum",author:"Roger Veringmeier",license:"CC BY 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Rapenburg_Leiden_Centrum.jpg"},
-  {file:"leiden-3.jpg",title:"Leiden-Windmill-DeValk",author:"Erik Zachte",license:"CC BY-SA 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Leiden-Windmill-DeValk.JPG"},
-  {file:"leiden-4.jpg",title:"KorenBr2ALRotate",author:"PeteBobb",license:"CC BY-SA 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:KorenBr2ALRotate.jpg"},
-  {file:"utrecht-1.jpg",title:"DomTorenUtrechtNederland",author:"Massimo Catarinella",license:"CC BY 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:DomTorenUtrechtNederland.jpg"},
-  {file:"utrecht-2.jpg",title:"Utrecht Canals Aerial View - July 2006",author:"Diliff",license:"CC BY 2.5",sourceUrl:"https://commons.wikimedia.org/wiki/File:Utrecht_Canals_Aerial_View_-_July_2006.jpg"},
-  {file:"utrecht-3.jpg",title:"Utrecht (16295236803)",author:"Sebastiaan ter Burg",license:"CC BY 2.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Utrecht_(16295236803).jpg"},
-  {file:"utrecht-4.jpg",title:"Rietveld Schröderhuis HayKranen-20",author:"Husky",license:"CC BY 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Rietveld_Schr%C3%B6derhuis_HayKranen-20.JPG"},
-  {file:"schiphol-1.jpg",title:"AMS, Amsterdam Airport Schiphol, Luchthaven Schiphol, Flughafen Amsterdam Schiphol - panoramio (1)",author:"qwesy qwesy",license:"CC BY 3.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:AMS,_Amsterdam_Airport_Schiphol,_Luchthaven_Schiphol,_Flughafen_Amsterdam_Schiphol_-_panoramio_(1).jpg"},
-  {file:"schiphol-2.jpg",title:"Schiphol-plaza-ns",author:"Shirley de Jong",license:"CC BY-SA 2.5",sourceUrl:"https://commons.wikimedia.org/wiki/File:Schiphol-plaza-ns.jpg"},
-  {file:"schiphol-3.jpg",title:"Airport Amsterdam",author:"Jochen Sievert",license:"CC BY-SA 4.0",sourceUrl:"https://commons.wikimedia.org/wiki/File:Airport_Amsterdam.jpg"}
+ "budget": {
+  "categories": [
+   {
+    "key": "flights",
+    "label": "Flights",
+    "items": [
+     {
+      "label": "Return airfare Hanoi ⇄ Amsterdam",
+      "detail": "Skyscanner planning fare, September 2027, 1 stop, taxes and fees included; group fare to be confirmed",
+      "amountVnd": 20313700
+     }
+    ],
+    "totalVnd": 20313700
+   },
+   {
+    "key": "accommodation",
+    "label": "Accommodation",
+    "items": [
+     {
+      "label": "Hague hostel bed",
+      "detail": "9 nights × $30/night × 26,300 ₫ = 7,101,000 ₫ — allowance set by the organiser, not yet booked",
+      "amountVnd": 7101000
+     }
+    ],
+    "totalVnd": 7101000
+   },
+   {
+    "key": "meals",
+    "label": "Meals & catering",
+    "items": [
+     {
+      "label": "Breakfast",
+      "detail": "10 days × $6 — supermarket or simple hostel breakfast",
+      "amountVnd": 1578000
+     },
+     {
+      "label": "Lunch",
+      "detail": "10 days × $9 — sandwich, café lunch or packed lunch",
+      "amountVnd": 2367000
+     },
+     {
+      "label": "Dinner",
+      "detail": "10 days × $12 — casual restaurant, takeaway or group kitchen; includes the welcome dinner",
+      "amountVnd": 3156000
+     },
+     {
+      "label": "Snacks & water",
+      "detail": "10 days × $3 — coffee, fruit and a refillable water bottle",
+      "amountVnd": 789000
+     }
+    ],
+    "totalVnd": 7890000
+   },
+   {
+    "key": "transport",
+    "label": "Transport",
+    "items": [
+     {
+      "label": "Airport train return",
+      "detail": "2 × €11.10 Schiphol ↔ Den Haag Centraal, about 36 min (€22.20)",
+      "amountVnd": 628260
+     },
+     {
+      "label": "Local transport",
+      "detail": "Tram/bus in The Hague and trains for Amsterdam, Rotterdam and Gouda–Kinderdijk (€127.80)",
+      "amountVnd": 3616740
+     }
+    ],
+    "totalVnd": 4245000
+   },
+   {
+    "key": "activities",
+    "label": "Activities & tickets",
+    "items": [
+     {
+      "label": "Rijksmuseum",
+      "detail": "Adult ticket €26.50 (Amsterdam)",
+      "amountVnd": 749950
+     },
+     {
+      "label": "Canal cruise",
+      "detail": "One-hour Amsterdam canal cruise €20",
+      "amountVnd": 566000
+     },
+     {
+      "label": "Kijk-Kubus",
+      "detail": "Cube houses entry €3.50 (Rotterdam)",
+      "amountVnd": 99050
+     },
+     {
+      "label": "Gouda Cheese Experience",
+      "detail": "Entry €16 — optional Gouda + Kinderdijk day",
+      "amountVnd": 452800
+     },
+     {
+      "label": "Kinderdijk",
+      "detail": "Windmills visitor ticket €21 — optional Gouda + Kinderdijk day",
+      "amountVnd": 594300
+     }
+    ],
+    "totalVnd": 2462100
+   },
+   {
+    "key": "visa-insurance",
+    "label": "Visa & insurance",
+    "items": [
+     {
+      "label": "Schengen visa (type C) + service fee",
+      "detail": "€130 × 28,300 ₫: €90 visa + about €40 service centre; apply July 2027",
+      "amountVnd": 3679000
+     },
+     {
+      "label": "Travel insurance",
+      "detail": "Planning quote about €35 × 28,300 ₫; replace with the insurer's premium",
+      "amountVnd": 990500
+     }
+    ],
+    "totalVnd": 4669500
+   },
+   {
+    "key": "fees",
+    "label": "Fees & contributions",
+    "items": [
+     {
+      "label": "Management, contributions & funds",
+      "detail": "20.25% of student revenue: 2% tax + 5.25% university + 2% direct + 3% indirect + 8% S&T fund (cohort total 233,756,304 ₫)",
+      "amountVnd": 15583753
+     },
+     {
+      "label": "Admissions & communications",
+      "detail": "10% of student revenue for recruitment and communications (cohort total 115,435,212 ₫)",
+      "amountVnd": 7695681
+     }
+    ],
+    "totalVnd": 23279434
+   },
+   {
+    "key": "reserve",
+    "label": "Programme reserve",
+    "items": [
+     {
+      "label": "Programme reserve",
+      "detail": "10% markup on the total student-borne cost (cohort total 104,941,104 ₫)",
+      "amountVnd": 6996074
+     }
+    ],
+    "totalVnd": 6996074
+   }
+  ],
+  "directVnd": 46681300,
+  "topUpVnd": 30275508,
+  "totalVnd": 76956808,
+  "exclusions": [
+   "Group leader travel, accommodation, meals and insurance — covered separately as UEB-SITE fees and not charged to students",
+   "Airport transfers at home",
+   "Personal shopping, souvenirs, drinks beyond the meal allowance, laundry and extra snacks",
+   "Optional extras not in the package: Mauritshuis, Euromast, Hortus botanicus, Dom Tower, Anne Frank House, Rietveld Schröder House interior, extra museums and taxis",
+   "Any change to the 15-student group size, airfare at the time of ticketing, or EUR/VND exchange rate"
+  ],
+  "notes": [
+   "Budgeted (estimate), not prepaid: figures are per student for a group of 15 students + 1 accompanying lecturer, from the programme budget estimate dated 15 December 2026. Nothing here is booked or paid by the organiser.",
+   "Airfare, accommodation, meals, transport, tickets, visa and insurance are direct programme costs. Fees & contributions (20.25% + 10% of student revenue) and the programme reserve (10% markup on the total student-borne cost) are included in the package price.",
+   "Prices checked 15 December 2026 and converted at €1 = 28,300 ₫ and $1 = 26,300 ₫ (the budget's planning rates). Train fares are NS second-class 'from' prices.",
+   "Meals are planned at $30/day: breakfast $6, lunch $9, dinner $12 and snacks $3. The Day 1 welcome dinner and optional Day 5 group dinner use the normal allowance.",
+   "The $30/night Hague hostel bed is an organiser allowance, not a confirmed rate. No hostel or neighbourhood has been booked. The airfare is a planning fare and must be checked and locked for the exact dates.",
+   "UEB-SITE fees for the accompanying group leader are covered separately by UEB and are not part of the student price.",
+   "Check opening hours and book timed tickets (Rijksmuseum, canal cruise) before you travel. Optional tickets (Mauritshuis, Euromast, Hortus botanicus, Dom Tower) are paid separately if you choose them."
+  ]
+ },
+ "credits": [
+  {
+   "file": "the-hague-1.jpg",
+   "title": "Het verlichte Binnenhof met Hofvijver bij avond",
+   "author": "MatteoNL97",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Het_verlichte_Binnenhof_met_Hofvijver_bij_avond.jpg"
+  },
+  {
+   "file": "the-hague-2.jpg",
+   "title": "Den Haag Skyline 1",
+   "author": "Zairon",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Den_Haag_Skyline_1.jpg"
+  },
+  {
+   "file": "the-hague-3.jpg",
+   "title": "Friedenspalast Den Haag (100MP)",
+   "author": "Thomas Wolf, www.foto-tw.de",
+   "license": "CC BY-SA 3.0 de",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Friedenspalast_Den_Haag_(100MP).jpg"
+  },
+  {
+   "file": "the-hague-4.jpg",
+   "title": "Den Haag Scheveningen Pier 32",
+   "author": "Zairon",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Den_Haag_Scheveningen_Pier_32.jpg"
+  },
+  {
+   "file": "amsterdam-1.jpg",
+   "title": "Amsterdam Canal Houses (Unsplash)",
+   "author": "Kaci Baum",
+   "license": "CC0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amsterdam_Canal_Houses_(Unsplash).jpg"
+  },
+  {
+   "file": "amsterdam-2.jpg",
+   "title": "Colorful canal houses at golden hour in Damrak avenue Amsterdam the Netherlands",
+   "author": "Basile Morin",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Colorful_canal_houses_at_golden_hour_in_Damrak_avenue_Amsterdam_the_Netherlands.jpg"
+  },
+  {
+   "file": "amsterdam-3.jpg",
+   "title": "South facade of the Rijksmuseum Amsterdam (DSCF0528)",
+   "author": "Trougnouf (Benoit Brummer)",
+   "license": "CC BY 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:South_facade_of_the_Rijksmuseum_Amsterdam_(DSCF0528).jpg"
+  },
+  {
+   "file": "amsterdam-4.jpg",
+   "title": "Toeristenboot Amsterdam",
+   "author": "Vitaly Volkov",
+   "license": "CC BY 2.5",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Toeristenboot_Amsterdam.JPG"
+  },
+  {
+   "file": "rotterdam-1.jpg",
+   "title": "Markthal Rotterdam 2024-12-02",
+   "author": "Andy Li",
+   "license": "CC0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Markthal_Rotterdam_2024-12-02.jpg"
+  },
+  {
+   "file": "rotterdam-2.jpg",
+   "title": "Cube houses (DSC 3076)",
+   "author": "Trougnouf (Benoit Brummer)",
+   "license": "CC BY 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cube_houses_(DSC_3076).jpg"
+  },
+  {
+   "file": "rotterdam-3.jpg",
+   "title": "Rotterdam euromast",
+   "author": "F.Eveleens",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rotterdam_euromast.jpg"
+  },
+  {
+   "file": "rotterdam-4.jpg",
+   "title": "A view of Rotterdam, taken from the roof of the Maassilo, Rotterdam, The Netherlands",
+   "author": "Rob Oo",
+   "license": "CC BY 2.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_view_of_Rotterdam,_taken_from_the_roof_of_the_Maassilo,_Rotterdam,_The_Netherlands.jpg"
+  },
+  {
+   "file": "leiden-1.jpg",
+   "title": "Hortus Botanicus Leiden - De Wintertuin",
+   "author": "Tubantia",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hortus_Botanicus_Leiden_-_De_Wintertuin.JPG"
+  },
+  {
+   "file": "leiden-2.jpg",
+   "title": "Rapenburg Leiden Centrum",
+   "author": "Roger Veringmeier",
+   "license": "CC BY 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rapenburg_Leiden_Centrum.jpg"
+  },
+  {
+   "file": "leiden-3.jpg",
+   "title": "Leiden-Windmill-DeValk",
+   "author": "Erik Zachte",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Leiden-Windmill-DeValk.JPG"
+  },
+  {
+   "file": "leiden-4.jpg",
+   "title": "KorenBr2ALRotate",
+   "author": "PeteBobb",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:KorenBr2ALRotate.jpg"
+  },
+  {
+   "file": "utrecht-1.jpg",
+   "title": "DomTorenUtrechtNederland",
+   "author": "Massimo Catarinella",
+   "license": "CC BY 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:DomTorenUtrechtNederland.jpg"
+  },
+  {
+   "file": "utrecht-2.jpg",
+   "title": "Utrecht Canals Aerial View - July 2006",
+   "author": "Diliff",
+   "license": "CC BY 2.5",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Utrecht_Canals_Aerial_View_-_July_2006.jpg"
+  },
+  {
+   "file": "utrecht-3.jpg",
+   "title": "Utrecht (16295236803)",
+   "author": "Sebastiaan ter Burg",
+   "license": "CC BY 2.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Utrecht_(16295236803).jpg"
+  },
+  {
+   "file": "utrecht-4.jpg",
+   "title": "Rietveld Schröderhuis HayKranen-20",
+   "author": "Husky",
+   "license": "CC BY 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rietveld_Schr%C3%B6derhuis_HayKranen-20.JPG"
+  },
+  {
+   "file": "schiphol-1.jpg",
+   "title": "AMS, Amsterdam Airport Schiphol, Luchthaven Schiphol, Flughafen Amsterdam Schiphol - panoramio (1)",
+   "author": "qwesy qwesy",
+   "license": "CC BY 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:AMS,_Amsterdam_Airport_Schiphol,_Luchthaven_Schiphol,_Flughafen_Amsterdam_Schiphol_-_panoramio_(1).jpg"
+  },
+  {
+   "file": "schiphol-2.jpg",
+   "title": "Schiphol-plaza-ns",
+   "author": "Shirley de Jong",
+   "license": "CC BY-SA 2.5",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Schiphol-plaza-ns.jpg"
+  },
+  {
+   "file": "schiphol-3.jpg",
+   "title": "Airport Amsterdam",
+   "author": "Jochen Sievert",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Airport_Amsterdam.jpg"
+  },
+  {
+   "file": "the-hague-5.jpg",
+   "title": "Den Haag, het Mauritshuis RM17650 foto5 2015-08-05 19.06.jpg",
+   "author": "Michielverbeek",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Den_Haag%2C_het_Mauritshuis_RM17650_foto5_2015-08-05_19.06.jpg"
+  },
+  {
+   "file": "the-hague-6.jpg",
+   "title": "Den Haag - Lange Vijverberg - View on Hofvijver & Binnenhof 2.jpg",
+   "author": "Txllxt TxllxT",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Den_Haag_-_Lange_Vijverberg_-_View_on_Hofvijver_%26_Binnenhof_2.jpg"
+  },
+  {
+   "file": "the-hague-7.jpg",
+   "title": "Kurhaus Scheveningen 2021.jpg",
+   "author": "Someone Not Awful",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kurhaus_Scheveningen_2021.jpg"
+  },
+  {
+   "file": "the-hague-8.jpg",
+   "title": "Escher in het Paleis, The Hague (2015-08-13).jpg",
+   "author": "Guilhem Vellut from Annecy, France",
+   "license": "CC BY 2.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Escher_in_het_Paleis%2C_The_Hague_(2015-08-13).jpg"
+  },
+  {
+   "file": "the-hague-9.jpg",
+   "title": "Grote Markt, The Hague (2020) 03.jpg",
+   "author": "OSeveno",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Grote_Markt%2C_The_Hague_(2020)_03.jpg"
+  },
+  {
+   "file": "the-hague-10.jpg",
+   "title": "Den Haag Centraal-1628.jpg",
+   "author": "Hubertl",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Den_Haag_Centraal-1628.jpg"
+  },
+  {
+   "file": "amsterdam-5.jpg",
+   "title": "KeizersgrachtReguliersgrachtAmsterdam.jpg",
+   "author": "Massimo Catarinella",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:KeizersgrachtReguliersgrachtAmsterdam.jpg"
+  },
+  {
+   "file": "amsterdam-6.jpg",
+   "title": "Amsterdam Canals - July 2006.jpg",
+   "author": "Diliff",
+   "license": "CC BY 2.5",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amsterdam_Canals_-_July_2006.jpg"
+  },
+  {
+   "file": "amsterdam-7.jpg",
+   "title": "Dam Amsterdam 7308.jpg",
+   "author": "C messier",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dam_Amsterdam_7308.jpg"
+  },
+  {
+   "file": "amsterdam-8.jpg",
+   "title": "Amsterdam (NL), Centraal Station -- 2015 -- 7269.jpg",
+   "author": "Dietmar Rabich",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amsterdam_(NL)%2C_Centraal_Station_--_2015_--_7269.jpg"
+  },
+  {
+   "file": "amsterdam-9.jpg",
+   "title": "SingelBloemenmarkt.jpg",
+   "author": "Massimo Catarinella",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:SingelBloemenmarkt.jpg"
+  },
+  {
+   "file": "amsterdam-10.jpg",
+   "title": "Vondelpark Amsterdam 2023 1.jpg",
+   "author": "Øyvind Holmstad",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vondelpark_Amsterdam_2023_1.jpg"
+  },
+  {
+   "file": "rotterdam-5.jpg",
+   "title": "Erasmusbrug, September 2019.jpg",
+   "author": "Martin Falbisoner",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Erasmusbrug%2C_September_2019.jpg"
+  },
+  {
+   "file": "rotterdam-6.jpg",
+   "title": "1503 Interieur Markthal, Rotterdam 063.jpg",
+   "author": "Jan Geerling",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:1503_Interieur_Markthal%2C_Rotterdam_063.jpg"
+  },
+  {
+   "file": "rotterdam-7.jpg",
+   "title": "Kubuswoningen Rotterdam in 2017.jpg",
+   "author": "Choinowski",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kubuswoningen_Rotterdam_in_2017.jpg"
+  },
+  {
+   "file": "rotterdam-8.jpg",
+   "title": "Oude Haven (Rotterdam) - 2025.jpg",
+   "author": "Thomas Dahlstrøm Nielsen",
+   "license": "CC BY 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Oude_Haven_(Rotterdam)_-_2025.jpg"
+  },
+  {
+   "file": "rotterdam-9.jpg",
+   "title": "Rotterdam Centraal station (DSC 3247).jpg",
+   "author": "Trougnouf (Benoit Brummer)",
+   "license": "CC BY 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rotterdam_Centraal_station_(DSC_3247).jpg"
+  },
+  {
+   "file": "rotterdam-10.jpg",
+   "title": "Skyline, Rotterdam.jpg",
+   "author": "John Samuel",
+   "license": "CC BY-SA 4.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Skyline%2C_Rotterdam.jpg"
+  }
  ]
 };
 //==DATA-END==
@@ -566,27 +1664,51 @@ const TRIP={
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-const usd = (v) => "$" + Math.round(Number(v) || 0).toLocaleString("en-US");
+let currency = "VND";
+const vndFmt = (v) => Math.round(Number(v) || 0).toLocaleString("en-US") + " ₫";
+const usdFmt = (v) => "$" + Math.round((Number(v) || 0) / TRIP.fx.USD).toLocaleString("en-US");
+const money = (v) => (currency === "VND" ? vndFmt(v) : usdFmt(v));
+const moneyExact = (v) => {
+  if (currency === "VND") return vndFmt(v);
+  const n = (Number(v) || 0) / TRIP.fx.USD;
+  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+};
 const BADGES = { base: "BASE", full: "FULL DAY", half: "HALF DAY", airport: "AIRPORT" };
-const STOP_COST_KIND = { base: "local transport + tickets", full: "transport + tickets", half: "transport + tickets", airport: "airport train return" };
+const STOP_COST_KIND = { base: "local transport", full: "transport + tickets", half: "optional trip", airport: "airport train return" };
 const RAIL_BY_ID = { schiphol: "The Hague>Schiphol", amsterdam: "The Hague>Amsterdam", rotterdam: "The Hague>Rotterdam", leiden: "The Hague>Leiden", utrecht: "The Hague>Utrecht" };
 const PLACE_BY_ID = Object.fromEntries(TRIP.places.map((p) => [p.id, p]));
 const BUDGET_ITEMS = TRIP.budget.categories.flatMap((c) => c.items.map((it) => ({ ...it, category: c.key })));
-const ACCOMMODATION_ITEM = BUDGET_ITEMS.find((it) => it.category === "accommodation") || { amountUsd: 0 };
-const LOCAL_TRANSIT_ITEM = BUDGET_ITEMS.find((it) => /local transit/i.test(it.label)) || { amountUsd: 0 };
+const ACCOMMODATION_ITEM = BUDGET_ITEMS.find((it) => it.category === "accommodation") || { amountVnd: 0 };
+const LOCAL_TRANSIT_ITEM = BUDGET_ITEMS.find((it) => /^Local transport/i.test(it.label)) || { amountVnd: 0 };
 const markers = new Map();
 let map = null;
 let panelView = null;
 
-const usdExact = (v) => {
-  const n = Math.round((Number(v) || 0) * 100) / 100;
-  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
-};
 function primaryDay(p) { return p.kind === "base" ? 4 : p.days[0]; }
 function barHeight() { return (document.getElementById("bar")?.offsetHeight || 62); }
 function syncBar() {
   const bar = document.getElementById("bar");
   if (bar) document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px");
+}
+function dayTotalsVnd() {
+  const b = TRIP.budget;
+  const totals = TRIP.days.map((d) => Math.round(d.directVnd * b.totalVnd / b.directVnd));
+  const diff = b.totalVnd - totals.reduce((a, n) => a + n, 0);
+  totals[totals.length - 1] += diff;
+  return totals;
+}
+function popupOpts() {
+  return {
+    maxWidth: Math.min(480, window.innerWidth - 32),
+    minWidth: Math.min(420, window.innerWidth - 60),
+    autoPan: true,
+    autoPanPaddingTopLeft: [20, barHeight() + 24],
+    autoPanPaddingBottomRight: [20, 24],
+  };
+}
+function popupBadges(p) {
+  const opt = p.optional ? `<span class="badge optional">OPTIONAL</span>` : "";
+  return `${opt}<span class="badge ${p.kind}">${BADGES[p.kind]}</span><span class="badge credit">Budgeted (estimate)</span>`;
 }
 
 function carHTML(list, label = "Photo") {
@@ -645,18 +1767,18 @@ function placeCard(p) {
   d.className = "pop";
   d.dataset.place = p.id;
   const dayN = primaryDay(p);
-  const context = p.kind === "base" ? "9 nights base" : p.kind === "airport" ? "arrival & departure" : "excursion from The Hague";
-  const nightly = TRIP.nights ? ACCOMMODATION_ITEM.amountUsd / TRIP.nights : 0;
+  const context = p.kind === "base" ? "9 nights base" : p.kind === "airport" ? "arrival & departure" : (p.optional ? "optional excursion from The Hague" : "mandatory excursion from The Hague");
+  const nightly = TRIP.nights ? ACCOMMODATION_ITEM.amountVnd / TRIP.nights : 0;
   const stay = p.kind === "base"
-    ? `<div class="pop-sec"><h4>Stay</h4><p><b>Hague hostel bed</b> · ${usdExact(nightly)}/night × ${TRIP.nights} nights = <b>${usd(ACCOMMODATION_ITEM.amountUsd)}</b><br><span class="muted">Budget allowance — not yet booked. No hostel or neighbourhood has been chosen; directions use ISS and Den Haag Centraal/HS.</span></p></div>`
+    ? `<div class="pop-sec"><h4>Stay</h4><p><b>Hague hostel bed</b> · ${moneyExact(nightly)}/night × ${TRIP.nights} nights = <b>${money(ACCOMMODATION_ITEM.amountVnd)}</b><br><span class="muted">Budget allowance — not yet booked. No hostel or neighbourhood has been chosen; directions use ISS and Den Haag Centraal/HS.</span></p></div>`
     : "";
   const gettingThere = p.transport
-    ? `<div class="pop-sec"><h4>Getting there</h4><p><b>${esc(p.transport.label)}</b> · ${p.transport.minutes} min each way<br><span class="muted">${esc(p.transport.note)} · ${usd(p.transport.roundTripUsd)} return (estimate)</span></p></div>`
-    : `<div class="pop-sec"><h4>Getting around</h4><p>Tram and bus rides are covered by the <b>${usd(LOCAL_TRANSIT_ITEM.amountUsd)}</b> local transit allowance. ISS is at Kortenaerkade 12; the exact route depends on the final hostel address.</p></div>`;
+    ? `<div class="pop-sec"><h4>Getting there</h4><p><b>${esc(p.transport.label)}</b> · ${p.transport.minutes} min each way<br><span class="muted">${esc(p.transport.note)} · ${money(p.transport.roundTripVnd)} return (estimate)</span></p></div>`
+    : `<div class="pop-sec"><h4>Getting around</h4><p>Tram and bus rides are covered by the <b>${money(LOCAL_TRANSIT_ITEM.amountVnd)}</b> local transport allowance. ISS is at Kortenaerkade 12; the exact route depends on the final hostel address.</p></div>`;
   const tips = p.tips && p.tips.length
     ? `<div class="pop-sec"><h4>Good to know</h4><ul>${p.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
     : "";
-  d.innerHTML = `${carHTML(p.photos, p.name)}<div class="pop-body"><div class="pop-badges"><span class="badge ${p.kind}">${BADGES[p.kind]}</span><span class="badge credit">Budgeted (estimate)</span></div><h3>${esc(p.name)}</h3><p class="region">${esc(p.region)} · ${context}</p><p class="summary">${esc(p.summary)}</p>${stay}<div class="pop-sec"><h4>What you'll do</h4><ul>${p.whatYouDo.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>${gettingThere}<div class="pop-sec"><h4>Meals</h4><p>${esc(p.meals)}</p></div><div class="pop-sec"><h4>Budgeted (estimate)</h4><ul>${p.budgeted.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><div class="budget-strip"><span class="bs-label">Stop costs<small>${esc(STOP_COST_KIND[p.kind])}</small></span><strong>${usd(p.budgetUsd)}</strong></div>${tips}<button type="button" class="see-day" data-day="${dayN}">See Day ${dayN} →</button></div>`;
+  d.innerHTML = `${carHTML(p.photos, p.name)}<div class="pop-body"><div class="pop-badges">${popupBadges(p)}</div><h3>${esc(p.name)}</h3><p class="region">${esc(p.region)} · ${context}</p><p class="summary">${esc(p.summary)}</p>${stay}<div class="pop-sec"><h4>What you'll do</h4><ul>${p.whatYouDo.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>${gettingThere}<div class="pop-sec"><h4>Meals</h4><p>${esc(p.meals)}</p></div><div class="pop-sec"><h4>Budgeted (estimate)</h4><ul>${p.budgeted.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><div class="budget-strip"><span class="bs-label">Stop costs<small>${esc(STOP_COST_KIND[p.kind])}</small></span><strong>${money(p.budgetVnd)}</strong></div>${tips}<button type="button" class="see-day" data-day="${dayN}">See Day ${dayN} →</button></div>`;
   wireCar(d, p.photos || []);
   const see = d.querySelector(".see-day");
   if (see) see.addEventListener("click", (e) => {
@@ -670,16 +1792,17 @@ function legTip(p) {
   const tr = p.transport;
   if (!tr) return "";
   const pic = p.photos && p.photos[0] ? `<img class="tt" src="${esc(p.photos[0])}" alt="" onerror="this.remove()">` : "";
-  return `${pic}<b>${esc(p.name)}</b><br>${esc(tr.label)}<br>${tr.minutes} min each way · ${usd(tr.roundTripUsd)} return (estimate)<br><i>Click for details and photos</i>`;
+  return `${pic}<b>${esc(p.name)}</b><br>${esc(tr.label)}<br>${tr.minutes} min each way · ${money(tr.roundTripVnd)} return (estimate)<br><i>Click for details and photos</i>`;
 }
+
+const fxLine = () => `Prices are estimates · checked Dec 2026 · 1 EUR = ${vndFmt(TRIP.fx.EUR)} · 1 USD = ${vndFmt(TRIP.fx.USD)} (${TRIP.fx.asOf})`;
 
 function addLegend() {
   const lg = L.control({ position: "bottomleft" });
   lg.onAdd = () => {
     const d = L.DomUtil.create("div", "legend");
     d.id = "legend-box";
-    const fxLine = `Prices are estimates · checked Dec 2026 · 1 EUR = ${TRIP.fx.EUR} USD (${TRIP.fx.asOf})`;
-    d.innerHTML = `<button type="button" class="legend-toggle" aria-expanded="false" aria-controls="legend-body">Legend <span aria-hidden="true">▾</span></button><div class="legend-body" id="legend-body"><div class="legend-title">How to read the map</div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.intercity.color}"></i><span><b>NS Intercity</b> · day trip</span></div><div class="leg-row"><i class="sw dotted" style="border-color:${FAMILIES.airport.color}"></i><span><b>Airport train</b> · Schiphol transfers</span></div><div class="hint">Dashed = day trip · Dotted = airport transfer. Click a line or marker for photos, timing and costs.</div><div class="fx">${esc(fxLine)}</div></div>`;
+    d.innerHTML = `<button type="button" class="legend-toggle" aria-expanded="false" aria-controls="legend-body">Legend <span aria-hidden="true">▾</span></button><div class="legend-body" id="legend-body"><div class="legend-title">How to read the map</div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.intercity.color}"></i><span><b>NS Intercity</b> · mandatory day trip</span></div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.optional.color}"></i><span><b>Optional suggestion</b> · green markers & routes</span></div><div class="leg-row"><i class="sw dotted" style="border-color:${FAMILIES.airport.color}"></i><span><b>Airport train</b> · Schiphol transfers</span></div><div class="hint">Mandatory: The Hague, Amsterdam, Rotterdam. Green = optional. Click a line or marker for photos, timing and costs.</div><div class="fx">${esc(fxLine())}</div></div>`;
     const btn = d.querySelector(".legend-toggle");
     if (btn) btn.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -696,25 +1819,19 @@ function addLegend() {
 function mountMap() {
   if (!window.L) throw new Error("Leaflet did not load");
   map = L.map("map", { zoomControl: true, minZoom: 7, maxZoom: 16 });
-  const layers = {};
-  for (const name of ["voyager", "positron", "osm"]) {
-    const def = TILES[name];
-    layers[def.name] = L.tileLayer(def.url, def.options);
-  }
-  layers[TILES.voyager.name].addTo(map);
-  L.control.layers(layers, null, { position: "topright", collapsed: window.innerWidth < 760 }).addTo(map);
+  L.tileLayer(TILES.voyager.url, TILES.voyager.options).addTo(map);
 
   for (const p of TRIP.places) {
     const big = p.kind === "base";
     const sz = big ? 28 : 18;
     const mk = L.marker(p.ll, {
-      icon: L.divIcon({ className: "mk mk-" + p.id, html: `<div class="stop ${p.kind}" aria-hidden="true"></div>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], popupAnchor: [0, -sz / 2] }),
+      icon: L.divIcon({ className: "mk mk-" + p.id, html: `<div class="stop ${p.kind}${p.optional ? " optional" : ""}" aria-hidden="true"></div>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], popupAnchor: [0, -sz / 2] }),
       keyboard: true, title: p.name, alt: p.name,
     }).addTo(map);
-    mk.bindPopup(() => placeCard(p), { maxWidth: 340, minWidth: 300, autoPan: true, autoPanPaddingTopLeft: [20, barHeight() + 24], autoPanPaddingBottomRight: [20, 24] });
+    mk.bindPopup(() => placeCard(p), popupOpts());
     const labelDir = p.id === "schiphol" ? "bottom" : "right";
     const labelOffset = p.id === "schiphol" ? [0, 10] : [sz / 2 + 4, 0];
-    mk.bindTooltip(p.name, { permanent: true, direction: labelDir, offset: labelOffset, className: "lbl" + (big ? " lbl-home" : "") });
+    mk.bindTooltip(p.name, { permanent: true, direction: labelDir, offset: labelOffset, className: "lbl" + (big ? " lbl-home" : "") + (p.optional ? " lbl-optional" : "") });
     markers.set(p.id, mk);
   }
   map.on("popupopen", () => document.body.classList.add("popup-open"));
@@ -728,10 +1845,11 @@ function mountMap() {
     const mode = MODES[p.transport.mode];
     const fam = FAMILIES[mode.family];
     const airport = p.kind === "airport";
+    const color = p.optional ? FAMILIES.optional.color : fam.color;
     const weight = airport ? 6 : 5;
-    const line = L.polyline(pts, { color: fam.color, weight, opacity: 0.92, dashArray: airport ? "2 9" : "8 7", lineCap: "round", lineJoin: "round" }).addTo(map);
+    const line = L.polyline(pts, { color, weight, opacity: 0.92, dashArray: airport ? "2 9" : "8 7", lineCap: "round", lineJoin: "round" }).addTo(map);
     line.bindTooltip(() => legTip(p), { sticky: true, className: "leg", opacity: 1 });
-    line.bindPopup(() => placeCard(p), { maxWidth: 340, minWidth: 300, autoPan: true, autoPanPaddingTopLeft: [20, barHeight() + 24], autoPanPaddingBottomRight: [20, 24] });
+    line.bindPopup(() => placeCard(p), popupOpts());
     line.on("mouseover", () => line.setStyle({ weight: weight + 2 }));
     line.on("mouseout", () => line.setStyle({ weight }));
   }
@@ -762,27 +1880,50 @@ function focusPlace(id, open = true) {
 }
 
 function renderItinerary() {
-  const cards = TRIP.days.map((d) => {
+  const totals = dayTotalsVnd();
+  const cards = TRIP.days.map((d, i) => {
     const place = PLACE_BY_ID[d.placeId];
+    const optional = !!d.optional;
     const blocks = d.blocks.map((b) => `<li><span class="when">${esc(b.when)}</span><span>${esc(b.text)}</span></li>`).join("");
-    return `<article class="day-card" data-day="${d.n}" id="day-${d.n}" aria-labelledby="day-${d.n}-title"><div class="day-top"><span class="day-num">Day ${d.n}</span><span class="day-date">${esc(d.date)}</span></div><h3 id="day-${d.n}-title">${esc(d.title)}</h3><ul class="day-blocks">${blocks}</ul><div class="day-notes"><div><b>Meals:</b> ${esc(d.mealsNote)}</div><div><b>Transport:</b> ${esc(d.transportNote)}</div></div><div class="day-foot"><div class="day-cost"><small>Day total · incl. contingency share</small>${usd(d.budgetUsd)}</div><button type="button" class="day-btn" data-day="${d.n}" aria-label="Show ${esc(place.name)} on the map for Day ${d.n}">Show on map →</button></div></article>`;
+    const opts = Array.isArray(d.options) && d.options.length
+      ? `<div class="day-options"><h4>Green options — pick one suggestion</h4>${d.options.map((o) => `<div class="opt-card"><div class="opt-name">${esc(o.name)}</div>${o.note ? `<p class="opt-note">${esc(o.note)}</p>` : ""}<ul class="opt-blocks">${o.blocks.map((b) => `<li><span class="when">${esc(b.when)}</span><span>${esc(b.text)}</span></li>`).join("")}</ul></div>`).join("")}</div>`
+      : "";
+    return `<article class="day-card${optional ? " optional" : ""}" data-day="${d.n}" id="day-${d.n}" aria-labelledby="day-${d.n}-title"><div class="day-top"><span class="day-num${optional ? " optional" : ""}">Day ${d.n}${optional ? " · Optional" : ""}</span><span class="day-date">${esc(d.date)}</span></div><h3 id="day-${d.n}-title">${esc(d.title)}</h3><ul class="day-blocks">${blocks}</ul>${opts}<div class="day-notes"><div><b>Meals:</b> ${esc(d.mealsNote)}</div><div><b>Transport:</b> ${esc(d.transportNote)}</div></div><div class="day-foot"><div class="day-cost"><small>Day total · incl. fees &amp; reserve share</small>${money(totals[i])}</div><button type="button" class="day-btn" data-day="${d.n}" aria-label="Show ${esc(place.name)} on the map for Day ${d.n}">Show on map →</button></div></article>`;
   }).join("");
-  return `<p class="panel-lead">All nine nights are in The Hague. Classes run Tue 7 – Fri 10 Sep at ISS; excursions go by train. Each day total includes its share of the 10% contingency.</p>${cards}`;
+  return `<p class="panel-lead">All nine nights are in The Hague. Classes run Tue 7 – Fri 10 Sep at ISS; excursions go by train. Day totals include a pro-rata share of fees and reserve.</p><div class="itin-key"><span class="chip">Mandatory</span> The Hague · Amsterdam · Rotterdam <span class="chip optional">Optional</span> Leiden · Utrecht · alternatives</div>${cards}`;
 }
 
 function renderBudget() {
   const b = TRIP.budget;
-  const maxCat = Math.max(...b.categories.map((c) => c.totalUsd), 1);
+  const maxCat = Math.max(...b.categories.map((c) => c.totalVnd), 1);
   const cats = b.categories.map((c, i) => {
-    const pct = Math.max(6, Math.round((c.totalUsd / maxCat) * 100));
-    const items = c.items.map((it) => `<li><div><span class="it-label">${esc(it.label)}</span><span class="it-detail">${esc(it.detail)}</span></div><span class="it-amt">${usd(it.amountUsd)}</span></li>`).join("");
-    return `<details class="budget-cat" data-cat="${esc(c.key)}"${i === 0 ? " open" : ""}><summary><span class="cat-top"><span>${esc(c.label)}</span><span class="amt">${usd(c.totalUsd)}</span></span><span class="bar"><i style="width:${pct}%"></i></span></summary><ul class="budget-items">${items}</ul></details>`;
+    const pct = Math.max(6, Math.round((c.totalVnd / maxCat) * 100));
+    const items = c.items.map((it) => `<li><div><span class="it-label">${esc(it.label)}</span><span class="it-detail">${esc(it.detail)}</span></div><span class="it-amt">${money(it.amountVnd)}</span></li>`).join("");
+    return `<details class="budget-cat" data-cat="${esc(c.key)}"${i === 0 ? " open" : ""}><summary><span class="cat-top"><span>${esc(c.label)}</span><span class="amt">${money(c.totalVnd)}</span></span><span class="bar"><i style="width:${pct}%"></i></span></summary><ul class="budget-items">${items}</ul></details>`;
   }).join("");
-  const dayRows = TRIP.days.map((d) => `<tr class="day-total-row"><td>Day ${d.n}<span class="ddate">${esc(d.date)}</span></td><td>${esc(PLACE_BY_ID[d.placeId].name)}</td><td>${usd(d.budgetUsd)}</td></tr>`).join("");
+  const totals = dayTotalsVnd();
+  const dayRows = TRIP.days.map((d, i) => `<tr class="day-total-row"><td>Day ${d.n}<span class="ddate">${esc(d.date)}</span></td><td>${esc(PLACE_BY_ID[d.placeId].name)}${d.optional ? ' <span class="opt-tag">optional</span>' : ""}</td><td>${money(totals[i])}</td></tr>`).join("");
   const exclusions = b.exclusions.map((x) => `<li>${esc(x)}</li>`).join("");
   const notes = b.notes.map((x) => `<li>${esc(x)}</li>`).join("");
   const credits = TRIP.credits.map((c) => `<li><a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener">${esc(c.title)}</a><br>${esc(c.author)} · ${esc(c.license)}</li>`).join("");
-  return `<div class="budget-hero"><div class="k">Total ground budget · per student</div><div class="budget-total">${usd(b.totalUsd)}</div><p>Ten days, nine nights in The Hague, all meals, trains and tickets plus a 10% cushion. Budgeted (estimate) — not prepaid. International flights are not included.</p></div><div class="budget-mini"><div class="mini-card"><span>Ground costs</span><strong>${usd(b.subtotalUsd)}</strong></div><div class="mini-card"><span>Contingency (10%)</span><strong>${usd(b.contingencyUsd)}</strong></div></div><div class="section-title">Where the money goes</div>${cats}<div class="section-title">Day by day</div><table class="budget-day-table"><thead><tr><th>Day</th><th>Where</th><th>Total</th></tr></thead><tbody>${dayRows}</tbody><tfoot><tr class="total-row"><td colspan="2">Total per student</td><td>${usd(b.totalUsd)}</td></tr></tfoot></table><p class="budget-note">Each day includes its share of the ${usd(b.contingencyUsd)} contingency.</p><div class="excl"><h4>Not in the total</h4><ul>${exclusions}</ul></div><div class="section-title">Good to know</div><ul class="budget-notes">${notes}</ul><p class="budget-note"><b>FX:</b> 1 EUR = ${TRIP.fx.EUR} USD · ${esc(TRIP.fx.asOf)} (${esc(TRIP.fx.note)}). Train fares are NS second-class 'from' prices.</p><details class="credits"><summary>Photo credits (${TRIP.credits.length})</summary><ul>${credits}</ul></details>`;
+  return `<div class="budget-hero"><div class="k">Total budget · per student</div><div class="budget-total">${money(b.totalVnd)}</div><p>Ten days, nine nights in The Hague: flights, accommodation, meals, transport, tickets, visa and insurance, plus fees and a reserve. Budgeted (estimate) — not prepaid. UEB-SITE fees for the group leader are covered separately.</p></div><div class="budget-mini"><div class="mini-card"><span>Programme costs</span><strong>${money(b.directVnd)}</strong></div><div class="mini-card"><span>Fees &amp; reserve</span><strong>${money(b.topUpVnd)}</strong></div></div><div class="section-title">Where the money goes</div>${cats}<div class="section-title">Day by day</div><table class="budget-day-table"><thead><tr><th>Day</th><th>Where</th><th>Total</th></tr></thead><tbody>${dayRows}</tbody><tfoot><tr class="total-row"><td colspan="2">Total per student</td><td>${money(b.totalVnd)}</td></tr></tfoot></table><p class="budget-note">Each day includes its pro-rata share of fees and reserve.</p><div class="excl"><h4>Not in the total</h4><ul>${exclusions}</ul></div><div class="section-title">Good to know</div><ul class="budget-notes">${notes}</ul><p class="budget-note"><b>FX:</b> 1 EUR = ${vndFmt(TRIP.fx.EUR)} · 1 USD = ${vndFmt(TRIP.fx.USD)} · ${esc(TRIP.fx.asOf)} (${esc(TRIP.fx.note)}). Train fares are NS second-class 'from' prices.</p><details class="credits"><summary>Photo credits (${TRIP.credits.length})</summary><ul>${credits}</ul></details>`;
+}
+
+function wirePanel(body) {
+  body.querySelectorAll(".day-btn").forEach((btn) => btn.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const n = Number(btn.dataset.day);
+    const day = TRIP.days.find((d) => d.n === n);
+    closePanel({ restoreFocus: false });
+    if (day) focusPlace(day.placeId, true);
+  }));
+}
+
+function panelHeading() {
+  return {
+    kicker: panelView === "itinerary" ? "6–15 Sep 2027 · 10 days" : "Per student · " + currency,
+    title: panelView === "itinerary" ? "Itinerary" : "Budget",
+  };
 }
 
 function openPanel(view, opts = {}) {
@@ -791,21 +1932,16 @@ function openPanel(view, opts = {}) {
   const body = document.getElementById("panel-body");
   if (!panel || !body) return;
   panelView = view;
-  document.getElementById("panel-kicker").textContent = view === "itinerary" ? "6–15 Sep 2027 · 10 days" : "Per student · USD";
-  document.getElementById("panel-title").textContent = view === "itinerary" ? "Itinerary" : "Budget";
+  const h = panelHeading();
+  document.getElementById("panel-kicker").textContent = h.kicker;
+  document.getElementById("panel-title").textContent = h.title;
   body.innerHTML = view === "itinerary" ? renderItinerary() : renderBudget();
+  wirePanel(body);
   panel.classList.add("open");
   panel.setAttribute("aria-hidden", "false");
   document.body.classList.add("panel-open");
   document.getElementById("view-itin").setAttribute("aria-pressed", String(view === "itinerary"));
   document.getElementById("view-budget").setAttribute("aria-pressed", String(view === "budget"));
-  body.querySelectorAll(".day-btn").forEach((btn) => btn.addEventListener("click", (e) => {
-    e.preventDefault(); e.stopPropagation();
-    const n = Number(btn.dataset.day);
-    const day = TRIP.days.find((d) => d.n === n);
-    closePanel({ restoreFocus: false });
-    if (day) focusPlace(day.placeId, true);
-  }));
   body.scrollTop = 0;
   if (opts.scrollDay) {
     const card = body.querySelector(`.day-card[data-day="${opts.scrollDay}"]`);
@@ -833,6 +1969,40 @@ function closePanel(opts = {}) {
   if (opts.restoreFocus !== false) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
 
+function updateTotalPill() {
+  const pill = document.getElementById("total-pill");
+  if (pill) pill.innerHTML = `<span class="tp-kicker">Total budget</span><strong>${money(TRIP.budget.totalVnd)}</strong><span class="tp-unit">per student</span>`;
+}
+
+function refreshOpenViews() {
+  const body = document.getElementById("panel-body");
+  const panel = document.getElementById("panel");
+  const scroll = body ? body.scrollTop : 0;
+  if (panelView && panel && panel.classList.contains("open") && body) {
+    const h = panelHeading();
+    document.getElementById("panel-kicker").textContent = h.kicker;
+    document.getElementById("panel-title").textContent = h.title;
+    body.innerHTML = panelView === "itinerary" ? renderItinerary() : renderBudget();
+    wirePanel(body);
+    body.scrollTop = scroll;
+  }
+  if (map && map._popup && map._popup.isOpen && map._popup.isOpen()) {
+    const popEl = document.querySelector(".leaflet-popup .pop");
+    const id = popEl && popEl.dataset.place;
+    const p = id && PLACE_BY_ID[id];
+    if (p && map._popup.setContent) map._popup.setContent(placeCard(p));
+  }
+}
+
+function setCurrency(cur) {
+  if (cur !== "VND" && cur !== "USD") return;
+  currency = cur;
+  document.getElementById("cur-vnd").setAttribute("aria-pressed", String(cur === "VND"));
+  document.getElementById("cur-usd").setAttribute("aria-pressed", String(cur === "USD"));
+  updateTotalPill();
+  refreshOpenViews();
+}
+
 function initPanels() {
   const panel = document.getElementById("panel");
   const itin = document.getElementById("view-itin");
@@ -847,6 +2017,8 @@ function initPanels() {
     if (panelView === "budget" && panel.classList.contains("open")) return;
     openPanel("budget");
   });
+  document.getElementById("cur-vnd").addEventListener("click", () => setCurrency("VND"));
+  document.getElementById("cur-usd").addEventListener("click", () => setCurrency("USD"));
   document.getElementById("panel-close").addEventListener("click", closePanel);
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
@@ -866,7 +2038,7 @@ function showMapFallback() {
   if (!m) return;
   m.classList.add("map-fallback");
   m.removeAttribute("role");
-  m.innerHTML = `<div class="map-fallback-card"><span class="badge">Map unavailable</span><h2>The map couldn't load.</h2><p>It needs an internet connection for Leaflet and the map tiles. Your itinerary and <strong>${usd(TRIP.budget.totalUsd)}</strong> per-student budget are still available from the buttons at the top.</p></div>`;
+  m.innerHTML = `<div class="map-fallback-card"><span class="badge">Map unavailable</span><h2>The map couldn't load.</h2><p>It needs an internet connection for Leaflet and the map tiles. Your itinerary and <strong>${money(TRIP.budget.totalVnd)}</strong> per-student budget are still available from the buttons at the top.</p></div>`;
 }
 
 function boot() {
@@ -874,8 +2046,7 @@ function boot() {
   if (title) title.textContent = TRIP.title;
   const dates = document.getElementById("dates");
   if (dates) dates.textContent = "6–15 Sep 2027 · 9 nights in The Hague";
-  const pill = document.getElementById("total-pill");
-  if (pill) pill.innerHTML = `<span class="tp-kicker">Ground budget</span><strong>${usd(TRIP.budget.totalUsd)}</strong><span class="tp-unit">per student</span>`;
+  updateTotalPill();
   syncBar();
   window.addEventListener("resize", syncBar);
   if (window.ResizeObserver) new ResizeObserver(syncBar).observe(document.getElementById("bar"));
@@ -885,7 +2056,7 @@ function boot() {
   try { mountMap(); } catch (err) { console.error(err); showMapFallback(); }
 }
 
-window.__trip = { usd, focusPlace, places: TRIP.places };
+window.__trip = { money, focusPlace, places: TRIP.places, setCurrency };
 boot();
 })();
 </script>

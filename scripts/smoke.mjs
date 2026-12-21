@@ -158,13 +158,21 @@ async function testMap(b) {
   const dates = await b.evalJs("document.getElementById('dates')?.textContent || ''");
   assert(dates.includes("6–15 Sep 2027") && dates.includes("9 nights"), "top bar: dates pill shows 6–15 Sep 2027 and 9 nights");
   const totalPill = await b.evalJs("document.getElementById('total-pill')?.textContent || ''");
-  assert(totalPill.includes("$1,081") && totalPill.includes("student"), `top bar: total pill shows $1,081 / student (got "${totalPill.trim()}")`);
+  assert(totalPill.includes("76,956,808") && totalPill.includes("₫") && totalPill.includes("student"), `top bar: total pill shows 76,956,808 ₫ / student by default (got "${totalPill.trim()}")`);
+  assert((await b.evalJs("document.getElementById('cur-vnd')?.getAttribute('aria-pressed')")) === "true" && (await b.evalJs("document.getElementById('cur-usd')?.getAttribute('aria-pressed')")) === "false", "top bar: VND is selected by default in the currency switch");
+  assert(await b.click("#cur-usd"), "top bar: USD currency button exists");
+  assert(await b.waitFor("(document.getElementById('total-pill')?.textContent || '').includes('$2,926')", 2000), "currency switch: pill converts to $2,926 / student");
+  assert((await b.evalJs("document.getElementById('cur-usd')?.getAttribute('aria-pressed')")) === "true", "currency switch: USD button becomes active");
+  await b.click("#cur-vnd");
+  assert(await b.waitFor("(document.getElementById('total-pill')?.textContent || '').includes('76,956,808')", 2000), "currency switch: switching back shows VND again");
 
   assert((await b.evalJs("document.querySelectorAll('#map .stop.base').length")) === 1, "map: one home marker");
   assert((await b.evalJs("document.querySelectorAll('#map .stop.full').length")) === 3, "map: three full-day markers");
   assert((await b.evalJs("document.querySelectorAll('#map .stop.half').length")) === 1, "map: one half-day marker");
   assert((await b.evalJs("document.querySelectorAll('#map .stop.airport').length")) === 1, "map: one airport marker");
   assert((await b.evalJs("document.querySelectorAll('.mk-the-hague, .mk-amsterdam, .mk-rotterdam, .mk-leiden, .mk-utrecht, .mk-schiphol').length")) === 6, "map: all six place markers carry data selection classes");
+  assert((await b.evalJs("document.querySelectorAll('#map .stop.optional').length")) === 2 && (await b.evalJs("!!document.querySelector('.mk-leiden .stop.optional') && !!document.querySelector('.mk-utrecht .stop.optional')")), "map: Leiden and Utrecht markers are green optional");
+  assert((await b.evalJs("!!document.querySelector('.mk-amsterdam .stop.optional') || !!document.querySelector('.mk-rotterdam .stop.optional') || !!document.querySelector('.mk-the-hague .stop.optional')")) === false, "map: The Hague, Amsterdam and Rotterdam are not marked optional");
 
   const paths = await b.evalJs("document.querySelectorAll('path.leaflet-interactive').length");
   assert(paths === 5, `map: 5 rail routes drawn (got ${paths})`);
@@ -173,32 +181,53 @@ async function testMap(b) {
   const dotted = await b.evalJs("[...document.querySelectorAll('path.leaflet-interactive')].filter(p => p.getAttribute('stroke-dasharray') === '2 9').length");
   assert(dotted === 1, `map: 1 dotted airport route (got ${dotted})`);
   const strokes = await b.evalJs("[...new Set([...document.querySelectorAll('path.leaflet-interactive')].map(p => p.getAttribute('stroke')))]");
-  assert(strokes.includes("#d6336c") && strokes.includes("#7048e8"), `map: routes use NS Intercity red and airport purple (${strokes.join(",")})`);
+  assert(strokes.includes("#d6336c") && strokes.includes("#2f9e44") && strokes.includes("#7048e8"), `map: mandatory routes are red, optional routes green and the airport route purple (${strokes.join(",")})`);
+  const greenPaths = await b.evalJs("[...document.querySelectorAll('path.leaflet-interactive')].filter(p => p.getAttribute('stroke') === '#2f9e44').length");
+  assert(greenPaths === 2, `map: exactly the Leiden and Utrecht routes are green (got ${greenPaths})`);
 
-  const layers = await b.evalJs("document.querySelector('.leaflet-control-layers-base')?.innerText || ''");
-  assert(layers.includes("Clean (CARTO Voyager)") && layers.includes("Light grey (CARTO Positron)") && layers.includes("OpenStreetMap standard"), "map: base-layer control lists the 3 named layers");
+  const layers = await b.evalJs("!!document.querySelector('.leaflet-control-layers')");
+  assert(layers === false, "map: floating layer switcher is removed");
+  const tiles = await b.evalJs("[...document.querySelectorAll('.leaflet-tile-pane img')].map(i => i.src).join(' ')");
+  assert(tiles.includes("rastertiles/voyager"), "map: Clean CARTO Voyager is the default (and only) base layer");
   assert((await b.evalJs("!!document.querySelector('.legend')")) === true, "map: legend is present");
   const legendText = await b.evalJs("document.querySelector('.legend')?.textContent || ''");
-  assert(legendText.includes("Dashed = day trip") && legendText.includes("Dotted = airport transfer") && legendText.includes("1 EUR = 1.0754 USD"), "legend: explains line styles and FX date");
+  assert(legendText.includes("Optional suggestion") && legendText.includes("Mandatory: The Hague, Amsterdam, Rotterdam") && legendText.includes("1 EUR = 28,300 ₫") && legendText.includes("1 USD = 26,300 ₫"), "legend: explains green optional suggestions and the VND FX rates");
 
   assert(await openMarker(b, ".mk-the-hague", "the-hague"), "popup: clicking The Hague opens its card");
   const popText = await b.evalJs("document.querySelector('.leaflet-popup .pop[data-place=\"the-hague\"]')?.textContent || ''");
-  assert(popText.includes("BASE") && popText.includes("What you'll do") && popText.includes("Budgeted (estimate)") && popText.includes("$48"), "popup: The Hague card has badge, activities and $48 estimate");
-  assert(popText.includes("$270") && popText.includes("not yet booked"), "popup: The Hague card explains the unbooked $270 bed allowance");
-  const photosOk = await b.waitFor("[...document.querySelectorAll('.leaflet-popup .trk img')].length === 4 && [...document.querySelectorAll('.leaflet-popup .trk img')].every(i => i.complete && i.naturalWidth > 0)", 10000);
-  assert(photosOk, "popup: four The Hague photos load at local paths");
-  assert((await b.evalJs("document.querySelector('.leaflet-popup .ct')?.textContent")) === "1/4", "carousel: starts at 1/4");
+  assert(popText.includes("BASE") && popText.includes("What you'll do") && popText.includes("Budgeted (estimate)") && popText.includes("1,132,000 ₫"), "popup: The Hague card has badge, activities and 1,132,000 ₫ estimate");
+  assert(popText.includes("789,000 ₫") && popText.includes("not yet booked") && popText.includes("7,101,000 ₫"), "popup: The Hague card explains the unbooked 7,101,000 ₫ bed allowance (789,000 ₫/night)");
+  const popSize = JSON.parse(await b.evalJs("JSON.stringify((() => { const c = document.querySelector('.leaflet-popup-content').getBoundingClientRect(); const car = document.querySelector('.leaflet-popup .car').getBoundingClientRect(); return {w: Math.round(c.width), h: Math.round(car.height)}; })())"));
+  assert(popSize.w === 420 && popSize.h === 224, `popup: city window is 40% bigger than the old 300×160 (now ${popSize.w}×${popSize.h})`);
+  const photosOk = await b.waitFor("[...document.querySelectorAll('.leaflet-popup .trk img')].length === 10 && [...document.querySelectorAll('.leaflet-popup .trk img')].every(i => i.complete && i.naturalWidth > 0)", 15000);
+  assert(photosOk, "popup: ten The Hague photos load at local paths");
+  assert((await b.evalJs("document.querySelector('.leaflet-popup .ct')?.textContent")) === "1/10", "carousel: starts at 1/10");
   await b.click(".leaflet-popup .nx");
-  assert(await b.waitFor("document.querySelector('.leaflet-popup .ct')?.textContent === '2/4'", 3000), "carousel: next arrow moves to 2/4");
+  assert(await b.waitFor("document.querySelector('.leaflet-popup .ct')?.textContent === '2/10'", 3000), "carousel: next arrow moves to 2/10");
   await b.evalJs("document.querySelector('.leaflet-popup .pv')?.click()");
-  assert(await b.waitFor("document.querySelector('.leaflet-popup .ct')?.textContent === '1/4'", 3000), "carousel: previous arrow returns to 1/4");
+  assert(await b.waitFor("document.querySelector('.leaflet-popup .ct')?.textContent === '1/10'", 3000), "carousel: previous arrow returns to 1/10");
+
+  // Currency switch live-updates an open city popup
+  await b.click("#cur-usd");
+  assert(await b.waitFor("(document.querySelector('.leaflet-popup .pop[data-place=\"the-hague\"]')?.textContent || '').includes('$43') && (document.querySelector('.leaflet-popup .pop[data-place=\"the-hague\"]')?.textContent || '').includes('$270')", 3000), "currency switch: open popup re-renders in USD ($43 stop, $270 bed)");
+  await b.click("#cur-vnd");
+  assert(await b.waitFor("(document.querySelector('.leaflet-popup .pop[data-place=\"the-hague\"]')?.textContent || '').includes('1,132,000 ₫')", 3000), "currency switch: open popup returns to VND");
 
   await b.evalJs("[...document.querySelectorAll('.leaflet-popup .trk img')].forEach(img => window.tripImgFail(img))");
   assert(await b.waitFor("document.querySelector('.leaflet-popup .car .none')?.textContent === 'No picture yet'", 3000), "carousel: failed images fall back to No picture yet");
 
+  assert(await openMarker(b, ".mk-amsterdam", "amsterdam"), "popup: clicking Amsterdam opens its card");
+  assert(await b.waitFor("[...document.querySelectorAll('.leaflet-popup .trk img')].length === 10 && [...document.querySelectorAll('.leaflet-popup .trk img')].every(i => i.complete && i.naturalWidth > 0)", 15000), "popup: ten Amsterdam photos load at local paths");
+  await b.click(".leaflet-popup-close-button");
+  await b.sleep(150);
+  assert(await openMarker(b, ".mk-rotterdam", "rotterdam"), "popup: clicking Rotterdam opens its card");
+  assert(await b.waitFor("[...document.querySelectorAll('.leaflet-popup .trk img')].length === 10 && [...document.querySelectorAll('.leaflet-popup .trk img')].every(i => i.complete && i.naturalWidth > 0)", 15000), "popup: ten Rotterdam photos load at local paths");
+  await b.click(".leaflet-popup-close-button");
+  await b.sleep(150);
+
   assert(await openMarker(b, ".mk-leiden", "leiden"), "popup: clicking Leiden opens its card");
   const leidenText = await b.evalJs("document.querySelector('.leaflet-popup .pop[data-place=\"leiden\"]')?.textContent || ''");
-  assert(leidenText.includes("HALF DAY") && leidenText.includes("Hortus") && leidenText.includes("$27") && leidenText.includes("See Day 8"), "popup: Leiden is a half-day with Hortus, $27 and See Day 8");
+  assert(leidenText.includes("OPTIONAL") && leidenText.includes("HALF DAY") && leidenText.includes("Hortus") && leidenText.includes("277,340 ₫") && leidenText.includes("See Day 8"), "popup: Leiden is an optional half-day with Hortus, 277,340 ₫ and See Day 8");
   assert((await b.evalJs("!!document.querySelector('.leaflet-popup .see-day')")) === true, "popup: See Day button exists");
 
   await b.evalJs("document.querySelector('.leaflet-popup-close-button')?.click()");
@@ -227,20 +256,41 @@ async function testPanels(b) {
   const day1 = await b.evalJs("document.querySelector('#panel-body .day-card[data-day=\"1\"]')?.textContent || ''");
   assert(day1.includes("Day 1") && day1.includes("Mon 6 Sep") && day1.includes("Schiphol"), "itinerary: Day 1 shows date and Schiphol arrival");
   const day8card = await b.evalJs("document.querySelector('#panel-body .day-card[data-day=\"8\"]')?.textContent || ''");
-  assert(day8card.includes("Leiden") && day8card.includes("free") && day8card.includes("Hortus"), "itinerary: Day 8 shows Leiden half-day and free afternoon");
+  assert(day8card.includes("Optional") && day8card.includes("Leiden") && day8card.includes("Gouda") && day8card.includes("Kinderdijk") && day8card.includes("Evening"), "itinerary: Day 8 is optional with green Leiden / Gouda + Kinderdijk options");
+  const day9card = await b.evalJs("document.querySelector('#panel-body .day-card[data-day=\"9\"]')?.textContent || ''");
+  assert(day9card.includes("Optional") && day9card.includes("Utrecht") && day9card.includes("Delft") && day9card.includes("Free day in The Hague") && day9card.includes("Evening"), "itinerary: Day 9 is optional with green Utrecht / Delft / free-day options");
+  assert((await b.evalJs("document.querySelectorAll('#panel-body .day-card.optional').length")) === 2 && (await b.evalJs("document.querySelectorAll('#panel-body .opt-card').length")) === 5, "itinerary: exactly two optional day cards and five green alternative options render");
+  assert((await b.evalJs("document.querySelector('#panel-body .day-card[data-day=\"6\"]')?.classList.contains('optional') || document.querySelector('#panel-body .day-card[data-day=\"7\"]')?.classList.contains('optional')")) === false, "itinerary: Amsterdam (Day 6) and Rotterdam (Day 7) stay mandatory");
+  const optColor = await b.evalJs("getComputedStyle(document.querySelector('#panel-body .opt-card')).borderColor");
+  const optNameColor = await b.evalJs("getComputedStyle(document.querySelector('#panel-body .opt-name')).color");
+  assert(optColor === "rgb(178, 226, 192)" && optNameColor === "rgb(27, 122, 51)", `itinerary: optional alternatives are styled green (${optColor}, ${optNameColor})`);
   assert((await b.evalJs("document.getElementById('view-itin').getAttribute('aria-pressed')")) === "true" && (await b.evalJs("document.getElementById('view-budget').getAttribute('aria-pressed')")) === "false", "itinerary: view buttons reflect active state");
 
   // Budget
   assert(await b.click("#view-budget"), "budget: Budget button exists");
   assert(await b.waitFor("document.getElementById('panel').classList.contains('open') && document.getElementById('panel-title').textContent === 'Budget'", 3000), "budget: panel switches to Budget");
-  assert((await b.evalJs("document.querySelector('#panel-body .budget-total')?.textContent")) === "$1,081", "budget: hero total is $1,081");
+  assert((await b.evalJs("document.querySelector('#panel-body .budget-total')?.textContent")) === "76,956,808 ₫", "budget: hero total is 76,956,808 ₫");
   const catAmounts = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-cat .amt')].map(e => e.textContent)");
-  assert(JSON.stringify(catAmounts) === JSON.stringify(["$270", "$420", "$163", "$130"]), `budget: category totals are $270, $420, $163, $130 (got ${catAmounts.join(",")})`);
+  const expectedCats = ["20,313,700 ₫", "7,101,000 ₫", "7,890,000 ₫", "4,245,000 ₫", "2,462,100 ₫", "4,669,500 ₫", "23,279,434 ₫", "6,996,074 ₫"];
+  assert(JSON.stringify(catAmounts) === JSON.stringify(expectedCats), `budget: category totals match the 15 Dec 2026 budget file (got ${catAmounts.join(",")})`);
   const budgetText = await b.evalJs("document.getElementById('panel-body').textContent");
-  assert(budgetText.includes("not prepaid") && /international flights/i.test(budgetText) && budgetText.includes("Contingency"), "budget: explains not prepaid, excluded flights and contingency");
+  assert(budgetText.includes("not prepaid") && budgetText.includes("UEB-SITE fees") && budgetText.includes("Programme reserve") && budgetText.includes("Fees & reserve"), "budget: explains not prepaid, UEB-SITE fees and reserve");
+  assert(!/1,081|\\$270/.test(budgetText) && !/international flights/i.test(budgetText), "budget: old USD ground-budget figures and flight exclusions are gone");
   const dayTotals = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-day-table tbody tr.day-total-row td:last-child')].map(e => Number(e.textContent.replace(/[^0-9]/g, '')))");
-  assert(dayTotals.length === 10 && dayTotals.reduce((a, n) => a + n, 0) === 1081, `budget: 10 day rows sum to $1,081 (got ${dayTotals.length} rows, sum ${dayTotals.reduce((a, n) => a + n, 0)})`);
-  assert((await b.evalJs("document.querySelector('#panel-body .credits')?.querySelectorAll('li').length")) === 23, "budget: credits list has all 23 photos");
+  assert(dayTotals.length === 10 && dayTotals.reduce((a, n) => a + n, 0) === 76956808, `budget: 10 day rows sum to 76,956,808 ₫ (got ${dayTotals.length} rows, sum ${dayTotals.reduce((a, n) => a + n, 0)})`);
+  assert((await b.evalJs("document.querySelector('#panel-body .budget-day-table tbody tr.day-total-row .opt-tag')?.textContent")) === "optional", "budget: day table marks optional days in green");
+  assert((await b.evalJs("document.querySelector('#panel-body .credits')?.querySelectorAll('li').length")) === 41, "budget: credits list has all 41 photos");
+  // Currency switch while the budget panel is open
+  await b.click("#cur-usd");
+  assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '$2,926'", 3000), "currency switch: open budget hero converts to $2,926");
+  const usdCats = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-cat .amt')].map(e => e.textContent)");
+  assert(JSON.stringify(usdCats) === JSON.stringify(["$772", "$270", "$300", "$161", "$94", "$178", "$885", "$266"]), `currency switch: category totals convert to USD (got ${usdCats.join(",")})`);
+  assert((await b.evalJs("document.getElementById('panel-kicker')?.textContent")) === "Per student · USD", "currency switch: budget kicker shows USD");
+  const usdRows = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-day-table tbody tr.day-total-row td:last-child')].map(e => e.textContent)");
+  assert(usdRows.every((t) => t.startsWith("$")) && (await b.evalJs("document.querySelector('#panel-body .budget-day-table tfoot td:last-child')?.textContent")) === "$2,926", "currency switch: day table rows convert to USD and total stays $2,926");
+  await b.click("#cur-vnd");
+  assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '76,956,808 ₫'", 3000), "currency switch: open budget returns to VND");
+  assert((await b.evalJs("document.getElementById('panel-kicker')?.textContent")) === "Per student · VND", "currency switch: budget kicker shows VND");
 
   // Itinerary again, Show on map on Day 8
   await b.click("#view-itin");
@@ -293,9 +343,9 @@ async function testPanels(b) {
   await b.navigate("/");
   assert(await b.waitFor("document.getElementById('map').classList.contains('map-fallback')", 5000), "cdn guard: blocked Leaflet shows the map fallback");
   const fb = await b.evalJs("document.getElementById('map').textContent");
-  assert(fb.includes("map couldn't load") && fb.includes("$1,081") && fb.includes("still available"), "cdn guard: fallback explains the map problem and points to the budget");
+  assert(fb.includes("map couldn't load") && fb.includes("76,956,808 ₫") && fb.includes("still available"), "cdn guard: fallback explains the map problem and points to the budget");
   assert(await b.click("#view-budget"), "cdn guard: Budget button works without Leaflet");
-  assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '$1,081'", 3000), "cdn guard: budget panel still renders $1,081 without Leaflet");
+  assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '76,956,808 ₫'", 3000), "cdn guard: budget panel still renders 76,956,808 ₫ without Leaflet");
   await b.click("#view-itin");
   assert(await b.waitFor("document.querySelectorAll('#panel-body .day-card').length === 10", 3000), "cdn guard: itinerary panel still renders 10 days without Leaflet");
   await b.unblockUrls();
@@ -315,19 +365,26 @@ async function testMobile(b) {
     return {bar:r('#bar'), layers:r('.leaflet-control-layers'), zoom:r('.leaflet-control-zoom'), legend:r('.legend')};
   })())`);
   const cr = JSON.parse(ctrlRects);
-  assert(cr.layers && cr.layers.top >= cr.bar.bottom + 2, `mobile: layer control sits below the top bar (bar bottom ${Math.round(cr.bar.bottom)}, layers top ${Math.round(cr.layers?.top)})`);
+  assert(cr.layers === null, "mobile: floating layer control is removed");
   assert(cr.zoom && cr.zoom.top >= cr.bar.bottom, "mobile: zoom control does not overlap the top bar");
   assert(cr.legend && cr.legend.bottom <= 844 && cr.legend.left >= 0, "mobile: legend stays inside the viewport");
 
   const tap = await b.evalJs(`JSON.stringify((() => {
     const r = s => { const el = document.querySelector(s); if (!el) return null; const b = el.getBoundingClientRect(); return {w:b.width,h:b.height}; };
-    return {view:r('#view-itin'), total:r('#total-pill'), close:r('#panel-close'), legend:r('#legend-box .legend-toggle')};
+    return {view:r('#view-itin'), total:r('#total-pill'), close:r('#panel-close'), legend:r('#legend-box .legend-toggle'), cur:r('#cur-usd')};
   })())`);
   const tr = JSON.parse(tap);
   assert(tr.view && tr.view.h >= 40, `mobile: Itinerary button is at least 40px tall (got ${tr.view?.h})`);
   assert(tr.total && tr.total.h >= 40, `mobile: budget pill is at least 40px tall (got ${tr.total?.h})`);
   assert(tr.close && tr.close.w >= 40 && tr.close.h >= 40, `mobile: panel close button is at least 40px square (got ${tr.close?.w}x${tr.close?.h})`);
   assert(tr.legend && tr.legend.h >= 36, `mobile: legend toggle is tappable (got ${tr.legend?.h}px tall)`);
+  assert(tr.cur && tr.cur.w >= 36 && tr.cur.h >= 36, `mobile: currency button is a usable tap target (got ${tr.cur?.w}x${tr.cur?.h})`);
+
+  // Currency switch works on a phone
+  await b.click("#cur-usd");
+  assert(await b.waitFor("(document.getElementById('total-pill')?.textContent || '').includes('$2,926')", 2000), "mobile: currency switch converts the total pill to USD");
+  await b.click("#cur-vnd");
+  assert(await b.waitFor("(document.getElementById('total-pill')?.textContent || '').includes('76,956,808')", 2000), "mobile: currency switch returns the total pill to VND");
 
   // Legend toggle
   await b.click("#legend-box .legend-toggle");
