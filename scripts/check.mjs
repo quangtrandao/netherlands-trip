@@ -30,12 +30,13 @@ if (!marker) {
 
 let data;
 try {
-  data = new Function(`${marker[1]}\nreturn { TILES, FAMILIES, MODES, TRIP };`)();
+  data = new Function(`${marker[1]}\nreturn { TILES, FAMILIES, MODES, TRIP, VI };`)();
 } catch (e) {
   console.error(`FAIL src/index.html: data block did not evaluate: ${e.message}`);
   process.exit(1);
 }
-const { TILES, FAMILIES, MODES, TRIP } = data;
+const { TILES, FAMILIES, MODES, TRIP, VI } = data;
+if (!isObj(VI) || !Object.keys(VI).length) fail("VI translation dictionary is missing or empty");
 
 if (!isObj(TILES) || !TILES.voyager) fail("TILES.voyager (Clean CARTO Voyager) is missing");
 if (!isObj(FAMILIES) || !Object.keys(FAMILIES).length) fail("FAMILIES is missing or empty");
@@ -200,8 +201,8 @@ for (const key of Object.keys(rail)) if (!neededRail.includes(key)) fail(`TRIP.r
 // --- Budget arithmetic (per student, VND) ---
 const budget = isObj(TRIP.budget) ? TRIP.budget : {};
 const categories = Array.isArray(budget.categories) ? budget.categories : [];
-const requiredCats = ["flights", "accommodation", "meals", "transport", "activities", "visa-insurance", "fees", "reserve"];
-const topUpCats = new Set(["fees", "reserve"]);
+const requiredCats = ["flights", "accommodation", "meals", "transport", "activities", "visa-insurance", "fees-reserve"];
+const topUpCats = new Set(["fees-reserve"]);
 const expectedTotals = {
   flights: 20313700,
   accommodation: 7101000,
@@ -209,8 +210,7 @@ const expectedTotals = {
   transport: 4245000,
   activities: 2462100,
   "visa-insurance": 4669500,
-  fees: 23279434,
-  reserve: 6996074,
+  "fees-reserve": 30275508,
 };
 const catTotals = {};
 let catSum = 0;
@@ -250,6 +250,15 @@ if (!Array.isArray(budget.notes) || !budget.notes.length) fail("TRIP.budget.note
 const budgetText = JSON.stringify({ categories: budget.categories, exclusions: budget.exclusions, notes: budget.notes });
 if (!/UEB-SITE fees/.test(budgetText)) fail("TRIP.budget must mention group leader costs as 'UEB-SITE fees'");
 if (/group leader fare|group leader hotel|leader airfare|leader accommodation/i.test(budgetText)) fail("TRIP.budget must not disclose group leader cost line items");
+const fr = categories.find((c) => c.key === "fees-reserve");
+if (fr) {
+  if (fr.noBreakdown !== true) fail("TRIP.budget fees-reserve must be marked noBreakdown: true");
+  if (fr.label !== "Fees & reserve") fail("TRIP.budget fees-reserve label must be 'Fees & reserve'");
+  if (!Array.isArray(fr.items) || fr.items.length !== 1) fail("TRIP.budget fees-reserve must merge fees and reserve into one line (no breakdown)");
+  if (fr.items?.[0]?.amountVnd !== fr.totalVnd) fail("TRIP.budget fees-reserve single item must equal its total");
+  if (!/Included in the programme price/i.test(String(fr.items?.[0]?.detail))) fail("TRIP.budget fees-reserve detail must stay generic");
+}
+if (/20\.25%|10% of student revenue|markup|Admissions & communications|Programme reserve/i.test(budgetText)) fail("Budget panel must not disclose the management-fee or reserve breakdown");
 
 const dayDirectSum = days.reduce((a, d) => a + (isNum(d.directVnd) ? d.directVnd : 0), 0);
 if (dayDirectSum !== budget.directVnd) fail(`sum of TRIP.days[].directVnd ${dayDirectSum} must equal direct programme costs ${budget.directVnd}`);
@@ -298,6 +307,46 @@ else {
   }
 }
 
+// --- Vietnamese translation coverage ---
+const neededTr = new Set();
+const addTr = (s) => { if (isStr(s)) neededTr.add(s); };
+for (const p of places) {
+  ["region", "summary", "meals"].forEach((k) => addTr(p[k]));
+  ["whatYouDo", "budgeted", "tips"].forEach((k) => (p[k] || []).forEach(addTr));
+  if (p.transport) { addTr(p.transport.label); addTr(p.transport.note); }
+}
+for (const d of days) {
+  ["date", "title", "mealsNote", "transportNote"].forEach((k) => addTr(d[k]));
+  (d.blocks || []).forEach((b) => { addTr(b.when); addTr(b.text); });
+  (d.options || []).forEach((o) => { addTr(o.name); addTr(o.note); (o.blocks || []).forEach((b) => { addTr(b.when); addTr(b.text); }); });
+}
+for (const c of categories) { addTr(c.label); (c.items || []).forEach((it) => { addTr(it.label); addTr(it.detail); }); }
+(budget.exclusions || []).forEach(addTr);
+(budget.notes || []).forEach(addTr);
+if (TRIP.fx?.note) addTr(TRIP.fx.note);
+if (iss) {
+  ["name", "subtitle", "photoCaption"].forEach((k) => addTr(iss[k]));
+  (iss.quickFacts || []).forEach((f) => { addTr(f.label); addTr(f.value); });
+  (iss.what || []).forEach(addTr);
+  (iss.history || []).forEach((h) => { addTr(h.year); addTr(h.text); });
+  addTr(iss.curriculum?.intro); addTr(iss.curriculum?.focus);
+  addTr(iss.curriculum?.block1?.title); (iss.curriculum?.block1?.courses || []).forEach((c) => { addTr(c.name); addTr(c.detail); });
+  addTr(iss.curriculum?.blocks23?.title); addTr(iss.curriculum?.blocks23?.detail);
+  addTr(iss.curriculum?.thesis?.title); addTr(iss.curriculum?.thesis?.detail);
+  (iss.programmes || []).forEach(addTr);
+  addTr(iss.tourNote);
+  (iss.sources || []).forEach((x) => addTr(x.label));
+}
+const missingTr = [...neededTr].filter((s) => !isStr(VI?.[s]));
+if (missingTr.length) {
+  fail(`VI dictionary is missing ${missingTr.length} data translation(s): ${missingTr.slice(0, 3).map((s) => JSON.stringify(s.slice(0, 60))).join(", ")}`);
+}
+const uiKeys = ["Itinerary", "Budget", "About ISS", "Total budget", "per student", "Legend", "How to read the map", "Where the money goes", "Day by day", "Total per student", "Not in the total", "Photo credits ({n})", "What is ISS?", "History", "Core curriculum", "Programmes at ISS", "Sources", "Show on map →", "Day {n}", "Stop costs", "Fees & reserve", "Mandatory", "Optional", "Map unavailable"];
+for (const k of uiKeys) if (!isStr(VI?.[k])) fail(`VI dictionary is missing UI string "${k}"`);
+for (const [k, v] of Object.entries(VI || {})) {
+  if (!isStr(k) || !isStr(v)) fail("VI dictionary must map non-empty strings to non-empty strings");
+}
+
 // Renderer and prose must not freeze derived amounts or bring back the old USD/layer UI.
 const outsideData = html.replace(marker[0], "");
 if (/\b(usd|money)\(\s*\d/.test(outsideData)) fail("renderer must not call money() with a numeric literal; derive amounts from TRIP");
@@ -318,6 +367,8 @@ for (const [di, d] of days.entries()) {
 if (!/currency-switch/.test(outsideData) || !/setCurrency/.test(outsideData)) fail("renderer must include the VND/USD currency switch");
 if (!/day-card\$\{optional \? " optional" : ""\}/.test(outsideData) && !/optional/.test(outsideData)) fail("renderer must style optional days/options in green");
 if (!/id="view-about"/.test(outsideData) || !/renderAbout/.test(outsideData)) fail("renderer must include the About ISS view and panel");
+if (!/id="lang-vi"/.test(outsideData) || !/setLanguage/.test(outsideData)) fail("renderer must include the EN/VI language switch");
+if (!/budget-cat-static/.test(outsideData)) fail("renderer must render the merged Fees & reserve row without a breakdown");
 
 if (problems.length) {
   console.error(`FAIL ${problems.length} problem(s):`);

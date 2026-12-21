@@ -40,7 +40,7 @@ body.panel-open #bar{z-index:1400}
 .view-btn:hover{background:#f3eee6}
 .view-btn:active{transform:translateY(1px)}
 .view-btn[aria-pressed="true"]{background:var(--ink);color:#fff}
-.currency-switch{display:flex;gap:2px;padding:4px;min-height:48px;align-items:center}
+.currency-switch,.lang-switch{display:flex;gap:2px;padding:4px;min-height:48px;align-items:center}
 .cur-btn{border:0;background:transparent;color:var(--ink);font-size:12.5px;font-weight:700;padding:9px 11px;border-radius:11px;cursor:pointer;transition:background .16s ease,color .16s ease;white-space:nowrap;min-width:46px}
 .cur-btn:hover{background:#f3eee6}
 .cur-btn[aria-pressed="true"]{background:var(--green);color:#fff}
@@ -212,6 +212,7 @@ body.panel-open #bar{z-index:1400}
 .budget-hero p{font-size:11.5px;line-height:1.45;opacity:.82;margin:0;max-width:300px}
 .section-title{font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:-.2px;margin:18px 0 8px}
 .budget-cat{border:1px solid var(--line);border-radius:16px;background:#fff;margin-bottom:10px;overflow:hidden}
+.budget-cat-static{padding:12px 14px;display:flex;flex-direction:column;gap:7px}
 .budget-cat summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
 .budget-cat summary::-webkit-details-marker{display:none}
 .cat-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
@@ -256,11 +257,11 @@ body.panel-open #bar{z-index:1400}
 .credits a{color:var(--orange-dark);text-decoration:underline;text-underline-offset:2px}
 @media (max-width:760px){
  #bar{top:8px;left:8px;right:8px;gap:6px}
- .brand-pill{flex:1 1 100%;min-height:46px;padding:8px 112px 8px 12px}
+ .brand-pill{flex:1 1 100%;min-height:46px;padding:8px 12px}
  #title{font-size:16px}
  .bar-sub{font-size:10.5px;white-space:normal}
- .currency-switch{position:absolute;top:0;right:0;min-height:46px;padding:3px;z-index:2}
- .cur-btn{min-width:40px;padding:8px 9px;min-height:40px;font-size:12px}
+ .currency-switch,.lang-switch{min-height:44px;padding:3px}
+ .cur-btn{min-width:40px;padding:7px 9px;min-height:38px;font-size:12px}
  .view-switch{flex:1 1 auto;min-height:46px;padding:3px}
  .view-btn{flex:1;padding:8px 7px;min-height:40px;font-size:11.5px}
  .total-pill{min-height:46px;padding:8px 10px;gap:0}
@@ -306,6 +307,10 @@ body.panel-open #bar{z-index:1400}
     <button type="button" id="cur-vnd" class="cur-btn" aria-pressed="true">VND</button>
     <button type="button" id="cur-usd" class="cur-btn" aria-pressed="false">USD</button>
   </div>
+  <div class="pill lang-switch" role="group" aria-label="Display language">
+    <button type="button" id="lang-en" class="cur-btn" aria-pressed="true" lang="en">EN</button>
+    <button type="button" id="lang-vi" class="cur-btn" aria-pressed="false" lang="vi">VI</button>
+  </div>
 </div>
 <div id="map" role="application" aria-label="Interactive map of the Netherlands study trip"></div>
 <aside id="panel" aria-hidden="true" aria-label="Trip details">
@@ -318,8 +323,9 @@ body.panel-open #bar{z-index:1400}
 <script>
 //==DATA-START==
 // Netherlands student trip data. Prices are per-student estimates in VND unless
-// noted; other currencies are converted at TRIP.fx. Edit here, then run
-// `node scripts/check.mjs` and `node scripts/smoke.mjs`.
+// noted; other currencies are converted at TRIP.fx. `VI` maps every displayed
+// English string to Vietnamese. Edit here, then run `node scripts/check.mjs`
+// and `node scripts/smoke.mjs`.
 const TILES={
  "voyager": {
   "name": "Clean (CARTO Voyager)",
@@ -354,6 +360,384 @@ const MODES={
   "label": "NS airport train",
   "family": "airport"
  }
+};
+const VI={
+ "1952": "1952",
+ "1954": "1954",
+ "1977": "1977",
+ "1993": "1993",
+ "2009": "2009",
+ "Netherlands Study Trip": "Study Tour Hà Lan",
+ "South Holland": "Nam Holland",
+ "Home base for all nine nights: ISS classes on weekdays, historic squares and the Scheveningen coast on the doorstep.": "Căn cứ chính cho cả 9 đêm: các buổi học tại ISS trong tuần, quảng trường cổ kính và bờ biển Scheveningen ngay trước cửa.",
+ "The daily meal allowance covers supermarket breakfast, lunch near ISS, dinner in the city and snacks. The welcome dinner on Day 1 and the optional group dinner on Day 5 are inside this allowance.": "Khoản ăn uống hằng ngày bao gồm bữa sáng mua ở siêu thị, bữa trưa gần ISS, bữa tối trong thành phố và đồ ăn nhẹ. Bữa tối chào mừng Ngày 1 và bữa tối nhóm tự chọn Ngày 5 đều nằm trong khoản này.",
+ "Attend classes at ISS, Kortenaerkade 12 (Tue 7 – Fri 10 September).": "Tham gia các lớp học tại ISS, Kortenaerkade 12 (Thứ Ba 7 – Thứ Sáu 10/9).",
+ "Orientation walk: Binnenhof and Hofvijver exterior, Grote Markt and the Passage.": "Đi bộ định hướng: bên ngoài Binnenhof và Hofvijver, Grote Markt và Passage.",
+ "Optional Mauritshuis visit after class: Vermeer's Girl with a Pearl Earring and Rembrandt's The Anatomy Lesson (admission not included in the package).": "Tự chọn ghé Mauritshuis sau giờ học: tranh Cô gái đeo khuyên ngọc trai của Vermeer và Bài học giải phẫu của Rembrandt (không bao gồm vé vào cửa).",
+ "Free time: Scheveningen beach and pier by tram, a brown café, or a relaxed dinner around Grote Markt.": "Thời gian tự do: bãi biển và cầu tàu Scheveningen bằng xe điện, quán café kiểu Hà Lan, hoặc bữa tối thư giãn quanh Grote Markt.",
+ "9 nights in a Hague hostel bed — allowance set by the organiser, not yet booked": "9 đêm tại giường hostel ở The Hague — hạn mức do đơn vị tổ chức đặt ra, chưa đặt phòng",
+ "The Hague local tram/bus allowance for ISS and the city": "Hạn mức xe điện/xe buýt nội đô The Hague cho ISS và thành phố",
+ "Mauritshuis admission is optional and not included in the package price": "Vé vào Mauritshuis là tự chọn và không nằm trong giá trọn gói",
+ "Accommodation is a budget allowance, not a booking. The exact tram/bus route to ISS depends on the final address.": "Lưu trú là hạn mức dự toán, chưa phải đặt phòng. Lộ trình xe điện/xe buýt chính xác đến ISS phụ thuộc vào địa chỉ hostel cuối cùng.",
+ "The Binnenhof is under long-term renovation; the exterior and Hofvijver are still worth the walk.": "Binnenhof đang trong thời gian cải tạo dài hạn; phần bên ngoài và Hofvijver vẫn đáng để đi dạo.",
+ "Mauritshuis admission is not included in the package price; EU-resident students may qualify for the €4 after-4pm ticket (ticket office 16:00–17:30, visit until 18:00).": "Vé vào Mauritshuis không nằm trong giá trọn gói; sinh viên cư trú tại EU có thể đủ điều kiện mua vé €4 sau 16:00 (quầy vé 16:00–17:30, tham quan đến 18:00).",
+ "Bring a rain jacket — September showers are common.": "Nên mang theo áo mưa — tháng 9 thường có mưa rào.",
+ "North Holland": "Bắc Holland",
+ "Golden Age art, gabled canal houses and a boat-level view of the city — a full Saturday in the capital.": "Nghệ thuật thời Hoàng kim, những ngôi nhà mặt tiền bậc thang bên kênh và góc nhìn thành phố ngang mặt nước — trọn một ngày Thứ Bảy ở thủ đô.",
+ "The daily meal allowance covers breakfast on the go or from a supermarket, lunch in the Jordaan, and a casual dinner before the train back.": "Khoản ăn uống hằng ngày bao gồm bữa sáng mua nhanh hoặc ở siêu thị, bữa trưa ở Jordaan và bữa tối nhẹ trước khi lên tàu về.",
+ "Take an early NS Intercity from Den Haag Centraal to Amsterdam Centraal (about 55 minutes).": "Bắt chuyến NS Intercity sớm từ Den Haag Centraal đến Amsterdam Centraal (khoảng 55 phút).",
+ "Rijksmuseum timed-entry visit: Dutch Golden Age galleries, allow 2–3 hours.": "Tham quan Rijksmuseum theo khung giờ đã đặt: các phòng trưng bày thời Hoàng kim Hà Lan, nên dành 2–3 giờ.",
+ "Walk Damrak and the canal ring into the Jordaan for lunch and gabled-house views.": "Dạo Damrak và vành đai kênh vào Jordaan để ăn trưa và ngắm những ngôi nhà mặt tiền bậc thang.",
+ "One-hour canal cruise booked in advance; finish with free time around the Nine Streets.": "Du thuyền 1 giờ trên kênh đặt trước; kết thúc bằng thời gian tự do quanh Nine Streets.",
+ "Return NS Intercity train (2 × €15.30)": "Vé tàu NS Intercity khứ hồi (2 × €15.30)",
+ "Local tram/metro allowance": "Hạn mức xe điện/tàu điện ngầm nội đô",
+ "Rijksmuseum 2027 adult ticket (€26.50)": "Vé người lớn Rijksmuseum 2027 (€26.50)",
+ "One-hour canal cruise (up to €20)": "Du thuyền kênh 1 giờ (tối đa €20)",
+ "Saturday is busy: book the Rijksmuseum and canal cruise time slots ahead.": "Thứ Bảy rất đông: hãy đặt trước khung giờ cho Rijksmuseum và du thuyền kênh.",
+ "Anne Frank House is optional and needs its own timed booking; it is not in the budget.": "Nhà Anne Frank là điểm tự chọn và cần đặt khung giờ riêng; không nằm trong ngân sách.",
+ "Keep an eye on your bag around Damrak and Amsterdam Centraal.": "Giữ kỹ đồ đạc quanh Damrak và Amsterdam Centraal.",
+ "NS Intercity to Amsterdam Centraal": "Tàu NS Intercity đến Amsterdam Centraal",
+ "Return Intercity + local tram/metro allowance": "Tàu Intercity khứ hồi + hạn mức xe điện/tàu điện ngầm nội đô",
+ "Modern architecture, a covered food hall and harbour views — a sharp contrast to The Hague's historic streets.": "Kiến trúc hiện đại, khu chợ trong nhà và tầm nhìn ra bến cảng — tương phản rõ rệt với những phố cổ của The Hague.",
+ "The daily meal allowance covers a coffee or stroopwafel snack at Markthal, lunch from the market stalls, and a casual dinner by Oude Haven.": "Khoản ăn uống hằng ngày bao gồm cà phê hoặc bánh stroopwafel ở Markthal, bữa trưa từ các quầy chợ và bữa tối nhẹ bên Oude Haven.",
+ "Train from Den Haag HS to Rotterdam, then metro/tram to Blaak for Markthal.": "Đi tàu từ Den Haag HS đến Rotterdam, rồi đi tàu điện ngầm/xe điện đến Blaak để vào Markthal.",
+ "Kijk-Kubus: step inside a fully furnished cube house and see how people live in a tilted room.": "Kijk-Kubus: bước vào một ngôi nhà khối lập phương được bài trí đầy đủ và xem người ta sống trong căn phòng nghiêng như thế nào.",
+ "Optional Euromast visit (admission not included in the package): observation decks at 112 m for a skyline-and-port panorama.": "Tự chọn ghé Euromast (không bao gồm vé): đài quan sát cao 112 m nhìn toàn cảnh đường chân trời và cảng.",
+ "Walk the waterfront via Erasmusbrug and Oude Haven; have dinner before heading back.": "Dạo bờ sông qua cầu Erasmusbrug và Oude Haven; ăn tối trước khi quay về.",
+ "Return NS Intercity train from Den Haag HS (2 × €6.20)": "Vé tàu NS Intercity khứ hồi từ Den Haag HS (2 × €6.20)",
+ "Local metro/tram allowance": "Hạn mức tàu điện ngầm/xe điện nội đô",
+ "Kijk-Kubus entry (€3.50)": "Vé vào Kijk-Kubus (€3.50)",
+ "Markthal food stalls are busiest around midday; eat early or a little later.": "Các quầy đồ ăn ở Markthal đông nhất vào giữa trưa; hãy ăn sớm hoặc muộn hơn một chút.",
+ "Kijk-Kubus is open daily 11:00–17:00; the staircase is steep and narrow.": "Kijk-Kubus mở cửa hằng ngày 11:00–17:00; cầu thang dốc và hẹp.",
+ "Euromast admission is not included in the package price; add it on the day if you want to go up, and check last admission before you go.": "Vé vào Euromast không nằm trong giá trọn gói; bạn có thể mua tại chỗ nếu muốn lên, và nên kiểm tra giờ nhận khách cuối trước khi đi.",
+ "NS Intercity to Rotterdam Centraal": "Tàu NS Intercity đến Rotterdam Centraal",
+ "Return Intercity from Den Haag HS + local metro/tram allowance": "Tàu Intercity khứ hồi từ Den Haag HS + hạn mức tàu điện ngầm/xe điện nội đô",
+ "Half-day excursion: the Netherlands' oldest botanical garden, quiet canals and a working windmill — then back to The Hague for a free afternoon.": "Chuyến đi nửa ngày: vườn thực vật lâu đời nhất Hà Lan, những con kênh yên bình và một cối xay gió đang hoạt động — sau đó trở về The Hague cho buổi chiều tự do.",
+ "The daily meal allowance covers breakfast in The Hague, lunch in Leiden and dinner back in The Hague; the free afternoon leaves time for a supermarket dinner.": "Khoản ăn uống hằng ngày bao gồm bữa sáng ở The Hague, bữa trưa ở Leiden và bữa tối trở về The Hague; buổi chiều rảnh có thời gian mua đồ ăn tối ở siêu thị.",
+ "Train from Den Haag HS to Leiden Centraal (about 13 minutes), then walk into the old centre.": "Đi tàu từ Den Haag HS đến Leiden Centraal (khoảng 13 phút), rồi đi bộ vào trung tâm cổ.",
+ "Hortus botanicus Leiden (optional ticket, not included in the package): glasshouses, the systematic garden and trees planted centuries ago.": "Hortus botanicus Leiden (vé tự chọn, không nằm trong gói): nhà kính, vườn hệ thống và những cây đã trồng từ nhiều thế kỷ trước.",
+ "Walk Rapenburg and the Koornbrug, then spot Molen De Valk from the canal.": "Dạo Rapenburg và cầu Koornbrug, rồi ngắm cối xay Molen De Valk từ bờ kênh.",
+ "Lunch in the centre and take an early-afternoon train back; the rest of the day is free in The Hague.": "Ăn trưa trong trung tâm và bắt chuyến tàu đầu giờ chiều quay về; phần còn lại của ngày tự do ở The Hague.",
+ "Return NS Intercity train from Den Haag HS (2 × €4.90)": "Vé tàu NS Intercity khứ hồi từ Den Haag HS (2 × €4.90)",
+ "No local transit needed — the centre is walkable": "Không cần đi lại nội đô — trung tâm đi bộ là tới",
+ "Hortus botanicus admission is optional and not included in the package price": "Vé vào Hortus botanicus là tự chọn và không nằm trong giá trọn gói",
+ "Hortus opens at 09:00 and closes at 18:00 through 20 September; go early.": "Hortus mở cửa 09:00 và đóng cửa 18:00 đến hết 20 tháng 9; nên đi sớm.",
+ "Hortus botanicus admission is not included in the package; buy a ticket on the day if you choose this option.": "Vé vào Hortus botanicus không nằm trong gói; mua vé tại chỗ trong ngày nếu bạn chọn phương án này.",
+ "Free afternoon idea: Scheveningen beach, a Hague brown café, or an early pack for departure.": "Gợi ý cho buổi chiều rảnh: bãi biển Scheveningen, quán café kiểu Hà Lan ở The Hague, hoặc thu dọn hành lý sớm để chuẩn bị khởi hành.",
+ "NS Intercity to Leiden Centraal": "Tàu NS Intercity đến Leiden Centraal",
+ "Return Intercity from Den Haag HS; town is walkable": "Tàu Intercity khứ hồi từ Den Haag HS; trung tâm đi bộ được",
+ "Utrecht": "Utrecht",
+ "Canals with wharf-cellars, cosy streets and the Dom Tower — a relaxed weekday city day.": "Những con kênh với hầm kho dưới bờ, phố xá ấm cúng và Tháp Dom — một ngày trong tuần thư thả ở thành phố.",
+ "The daily meal allowance covers breakfast in The Hague, lunch at the Oudegracht, and dinner back in The Hague or near Utrecht Centraal.": "Khoản ăn uống hằng ngày bao gồm bữa sáng ở The Hague, bữa trưa bên Oudegracht và bữa tối trở về The Hague hoặc gần Utrecht Centraal.",
+ "NS Intercity from Den Haag Centraal to Utrecht Centraal (about 41 minutes).": "Tàu NS Intercity từ Den Haag Centraal đến Utrecht Centraal (khoảng 41 phút).",
+ "Optional Dom Tower climb (ticket not included in the package): 465 steps and the best rooftop view in the city.": "Tự chọn leo Tháp Dom (không bao gồm vé): 465 bậc thang và tầm nhìn từ trên mái đẹp nhất thành phố.",
+ "Walk the Oudegracht and its lower wharf-cellars; have coffee or lunch at a canal-side café.": "Dạo Oudegracht và các hầm kho dưới bờ; uống cà phê hoặc ăn trưa tại quán café bên kênh.",
+ "Free time in the old centre, plus an optional exterior look at the Rietveld Schröder House.": "Thời gian tự do trong khu phố cổ, và tùy chọn ngắm bên ngoài Nhà Rietveld Schröder.",
+ "Return NS Intercity train (2 × €14.70)": "Vé tàu NS Intercity khứ hồi (2 × €14.70)",
+ "Local bus/tram allowance": "Hạn mức xe buýt/xe điện nội đô",
+ "Dom Tower admission is optional and not included in the package price": "Vé vào Tháp Dom là tự chọn và không nằm trong giá trọn gói",
+ "If you climb the Dom Tower, book a time slot online; the climb is guided and leaves in groups.": "Nếu leo Tháp Dom, hãy đặt khung giờ trực tuyến; chuyến leo có hướng dẫn viên và đi theo nhóm.",
+ "No large bags up the tower — free lockers are provided.": "Không mang túi lớn lên tháp — có tủ khóa miễn phí.",
+ "Dom Tower and Rietveld Schröder House interior tickets are not included in the package; book separately if you want them.": "Vé vào Tháp Dom và nội thất Nhà Rietveld Schröder không nằm trong gói; hãy đặt riêng nếu muốn tham quan.",
+ "NS Intercity to Utrecht Centraal": "Tàu NS Intercity đến Utrecht Centraal",
+ "Return Intercity + local bus/tram allowance": "Tàu Intercity khứ hồi + hạn mức xe buýt/xe điện nội đô",
+ "Arrival and departure gateway: direct NS trains link Schiphol with The Hague in about 36 minutes.": "Cửa ngõ đến và đi: tàu NS trực tiếp nối Schiphol với The Hague trong khoảng 36 phút.",
+ "The daily meal allowance covers the Day 1 welcome dinner in The Hague; Day 10 keeps the normal meal allowance for airport or station food.": "Khoản ăn uống hằng ngày bao gồm bữa tối chào mừng Ngày 1 ở The Hague; Ngày 10 vẫn giữ hạn mức ăn uống bình thường cho đồ ăn ở sân bay hoặc nhà ga.",
+ "Day 1: land, clear passport control, buy an NS e-ticket or tap in with a contactless card, and take the train to The Hague.": "Ngày 1: hạ cánh, làm thủ tục nhập cảnh, mua vé điện tử NS hoặc chạm thẻ không tiếp xúc, rồi đi tàu về The Hague.",
+ "Day 10: train back to Schiphol with at least 3 hours before your flight; check in and drop bags.": "Ngày 10: đi tàu trở lại Schiphol, đến trước giờ bay ít nhất 3 giờ; làm thủ tục và gửi hành lý.",
+ "Buy groceries or a SIM/eSIM at the airport only if you still need them; The Hague is cheaper for snacks.": "Chỉ mua đồ tạp hóa hoặc SIM/eSIM ở sân bay nếu thật sự cần; đồ ăn vặt ở The Hague rẻ hơn.",
+ "Return NS airport train (2 × €11.10)": "Vé tàu sân bay NS khứ hồi (2 × €11.10)",
+ "No local transit needed — the station is under the terminal": "Không cần đi lại nội đô — nhà ga nằm ngay dưới nhà ga hành khách",
+ "Direct trains run between Schiphol and Den Haag Centraal; check the board for the next departure.": "Tàu trực tiếp chạy giữa Schiphol và Den Haag Centraal; xem bảng điện tử để biết chuyến kế tiếp.",
+ "A contactless debit/credit card or NS e-ticket works; keep enough time for luggage.": "Thẻ ghi nợ/tín dụng không tiếp xúc hoặc vé điện tử NS đều dùng được; nên dành đủ thời gian cho hành lý.",
+ "Flights, visa and travel insurance are included in the student package budget; personal spending is not.": "Vé máy bay, thị thực và bảo hiểm du lịch đã nằm trong ngân sách gói sinh viên; chi tiêu cá nhân thì không.",
+ "NS train to Amsterdam Airport Schiphol": "Tàu NS đến Sân bay Amsterdam Schiphol",
+ "2 × €11.10 = €22.20 return": "2 × €11.10 = €22.20 khứ hồi",
+ "Mon 6 Sep": "T2, 6/9",
+ "Land at Schiphol & settle into The Hague": "Hạ cánh tại Schiphol & nhận phòng tại The Hague",
+ "All meals are inside the daily meal allowance; the welcome dinner is not an extra charge.": "Tất cả các bữa ăn đều nằm trong khoản ăn uống hằng ngày; bữa tối chào mừng không phát sinh thêm phí.",
+ "The airport train is included in the package; local transit for the class week is covered by the local transport line.": "Vé tàu sân bay đã nằm trong gói; đi lại nội đô trong tuần học được chi trả từ khoản di chuyển nội địa.",
+ "Morning": "Sáng",
+ "Land at Amsterdam Airport Schiphol; clear passport control and collect your bags.": "Hạ cánh tại Sân bay Amsterdam Schiphol; làm thủ tục nhập cảnh và lấy hành lý.",
+ "Midday": "Trưa",
+ "Take the NS train to Den Haag Centraal (about 36 min) and check into the Hague hostel.": "Đi tàu NS đến Den Haag Centraal (khoảng 36 phút) và nhận phòng hostel ở The Hague.",
+ "Afternoon": "Chiều",
+ "Supermarket run for breakfast and snacks, then an orientation walk around Binnenhof and Hofvijver, Grote Markt and the Passage.": "Mua đồ ăn sáng và đồ ăn vặt ở siêu thị, sau đó đi bộ định hướng quanh Binnenhof và Hofvijver, Grote Markt và Passage.",
+ "Evening": "Tối",
+ "Welcome dinner together in the city centre — inside the daily meal allowance.": "Bữa tối chào mừng cùng nhau ở trung tâm thành phố — nằm trong khoản ăn uống hằng ngày.",
+ "Tue 7 Sep": "T3, 7/9",
+ "ISS class day 1": "Ngày học 1 tại ISS",
+ "Breakfast at the hostel or supermarket, lunch near ISS, dinner in the city — all inside the daily allowance.": "Bữa sáng ở hostel hoặc siêu thị, bữa trưa gần ISS, bữa tối trong thành phố — tất cả trong hạn mức hằng ngày.",
+ "Tram/bus to ISS is covered by the local transport allowance.": "Xe điện/xe buýt đến ISS được chi trả từ hạn mức di chuyển nội địa.",
+ "ISS class day 1 at Kortenaerkade 12. Bring ID, a water bottle and a notebook.": "Ngày học 1 tại ISS, Kortenaerkade 12. Mang theo giấy tờ tùy thân, bình nước và sổ ghi chép.",
+ "Lunch near campus, then classes continue.": "Ăn trưa gần trường, sau đó tiếp tục lên lớp.",
+ "After class": "Sau giờ học",
+ "Free time: walk along the canal or rest off jet lag.": "Thời gian tự do: đi dạo dọc kênh hoặc nghỉ ngơi cho hết lệch múi giờ.",
+ "Cook together or eat out; keep dinner inside the daily allowance.": "Nấu ăn cùng nhau hoặc ăn ngoài; giữ bữa tối trong hạn mức hằng ngày.",
+ "Wed 8 Sep": "T4, 8/9",
+ "ISS class day 2 + old centre walk": "Ngày học 2 tại ISS + dạo phố cổ",
+ "Daily meal allowance.": "Hạn mức ăn uống hằng ngày.",
+ "Local tram/bus allowance to ISS.": "Hạn mức xe điện/xe buýt nội địa đến ISS.",
+ "ISS class day 2.": "Ngày học 2 tại ISS.",
+ "Walk Binnenhof and Hofvijver exterior, Grote Markt and the Passage; the Binnenhof itself is under renovation.": "Dạo bên ngoài Binnenhof và Hofvijver, Grote Markt và Passage; bản thân Binnenhof đang được cải tạo.",
+ "Evening in The Hague — try a Dutch brown café or cook at the hostel.": "Tối ở The Hague — thử một quán café kiểu Hà Lan hoặc nấu ăn tại hostel.",
+ "Thu 9 Sep": "T5, 9/9",
+ "ISS class day 3 + optional Mauritshuis evening": "Ngày học 3 tại ISS + chiều tối tự chọn ghé Mauritshuis",
+ "Local tram/bus allowance to ISS and the museum.": "Hạn mức xe điện/xe buýt nội địa đến ISS và bảo tàng.",
+ "ISS class day 3.": "Ngày học 3 tại ISS.",
+ "Optional Mauritshuis visit (ticket not included in the package): the museum is open until 18:00; EU residents can ask about the €4 after-4pm rate (ticket office 16:00–17:30).": "Tự chọn ghé Mauritshuis (không bao gồm vé): bảo tàng mở đến 18:00; cư dân EU có thể hỏi mức vé €4 sau 16:00 (quầy vé 16:00–17:30).",
+ "Dinner in the city centre.": "Ăn tối ở trung tâm thành phố.",
+ "Fri 10 Sep": "T6, 10/9",
+ "ISS class day 4 + free evening": "Ngày học 4 tại ISS + buổi tối tự do",
+ "Daily meal allowance; the group dinner is part of it.": "Hạn mức ăn uống hằng ngày; bữa tối nhóm nằm trong đó.",
+ "ISS class day 4.": "Ngày học 4 tại ISS.",
+ "Finish classes, swap notes and take a group photo.": "Kết thúc khóa học, trao đổi ghi chép và chụp ảnh nhóm.",
+ "Optional group dinner — inside the normal dinner allowance, not an extra charge.": "Bữa tối nhóm tự chọn — nằm trong hạn mức bữa tối bình thường, không phát sinh thêm phí.",
+ "Sat 11 Sep": "T7, 11/9",
+ "Amsterdam: Rijksmuseum, canals & cruise": "Amsterdam: Rijksmuseum, kênh đào & du thuyền",
+ "Breakfast on the go, lunch in the Jordaan, dinner in Amsterdam — all inside the daily meal allowance.": "Bữa sáng mua nhanh, bữa trưa ở Jordaan, bữa tối ở Amsterdam — tất cả trong khoản ăn uống hằng ngày.",
+ "Return Intercity + local tram/metro; the hotel is in The Hague.": "Tàu Intercity khứ hồi + xe điện/tàu điện ngầm nội đô; khách sạn ở The Hague.",
+ "Early": "Sáng sớm",
+ "Train from Den Haag Centraal to Amsterdam Centraal (about 55 min) — mandatory day trip.": "Đi tàu từ Den Haag Centraal đến Amsterdam Centraal (khoảng 55 phút) — chuyến đi bắt buộc trong ngày.",
+ "Rijksmuseum timed slot; allow 2–3 hours for the Golden Age galleries.": "Rijksmuseum theo khung giờ đã đặt; dành 2–3 giờ cho các phòng trưng bày thời Hoàng kim.",
+ "Lunch in the Jordaan, then a one-hour canal cruise and a wander through the canal ring.": "Ăn trưa ở Jordaan, sau đó du thuyền kênh 1 giờ và dạo quanh vành đai kênh.",
+ "Casual dinner, then the train back to The Hague.": "Ăn tối nhẹ, sau đó đi tàu về The Hague.",
+ "Sun 12 Sep": "CN, 12/9",
+ "Rotterdam: Markthal, Cube Houses & Euromast": "Rotterdam: Markthal, Nhà khối lập phương & Euromast",
+ "Daily meal allowance: breakfast in The Hague, market lunch, casual dinner.": "Hạn mức ăn uống hằng ngày: bữa sáng ở The Hague, bữa trưa ở chợ, bữa tối nhẹ.",
+ "Return Intercity from Den Haag HS + local metro/tram.": "Tàu Intercity khứ hồi từ Den Haag HS + xe điện/tàu điện ngầm nội đô.",
+ "Train from Den Haag HS to Rotterdam Centraal (about 21 min), then metro/tram to Blaak and Markthal — mandatory day trip.": "Đi tàu từ Den Haag HS đến Rotterdam Centraal (khoảng 21 phút), rồi đi tàu điện ngầm/xe điện đến Blaak và Markthal — chuyến đi bắt buộc trong ngày.",
+ "Lunch from the Markthal stalls, then Kijk-Kubus (open daily 11:00–17:00).": "Ăn trưa từ các quầy Markthal, sau đó tham quan Kijk-Kubus (mở hằng ngày 11:00–17:00).",
+ "Walk the waterfront and Erasmusbrug; Euromast is optional and not included in the package price.": "Dạo bờ sông và cầu Erasmusbrug; Euromast là điểm tự chọn và không nằm trong giá trọn gói.",
+ "Dinner near Oude Haven, then train back to The Hague.": "Ăn tối gần Oude Haven, sau đó đi tàu về The Hague.",
+ "Mon 13 Sep": "T2, 13/9",
+ "Optional day trip: Leiden (half-day) or Gouda + Kinderdijk": "Chuyến đi trong ngày tự chọn: Leiden (nửa ngày) hoặc Gouda + Kinderdijk",
+ "Daily meal allowance: breakfast in The Hague, lunch on the trip, dinner back in The Hague.": "Hạn mức ăn uống hằng ngày: bữa sáng ở The Hague, bữa trưa trong chuyến đi, bữa tối trở về The Hague.",
+ "Local transport for the optional day trip is inside the local transport line; the Gouda + Kinderdijk tickets are in the package.": "Đi lại cho chuyến đi tự chọn nằm trong khoản di chuyển nội địa; vé Gouda + Kinderdijk đã có trong gói.",
+ "Choose one optional suggestion: Leiden (half-day) or Gouda + Kinderdijk (full day). Both are green options, not mandatory.": "Chọn một gợi ý tự chọn: Leiden (nửa ngày) hoặc Gouda + Kinderdijk (cả ngày). Cả hai đều là lựa chọn màu xanh, không bắt buộc.",
+ "Back in The Hague for a free afternoon, or stay out longer.": "Trở về The Hague cho buổi chiều tự do, hoặc ở lại lâu hơn.",
+ "Evening back in The Hague — dinner in the city.": "Buổi tối trở về The Hague — ăn tối trong thành phố.",
+ "Leiden (half-day)": "Leiden (nửa ngày)",
+ "Cafés, canals and the oldest botanical garden — about 13 minutes by train": "Quán café, kênh đào và vườn thực vật lâu đời nhất — đi tàu khoảng 13 phút",
+ "Train from Den Haag HS to Leiden Centraal (about 13 min), then walk Rapenburg and the Koornbrug; optional Hortus botanicus visit (ticket not included).": "Đi tàu từ Den Haag HS đến Leiden Centraal (khoảng 13 phút), rồi đi bộ dọc Rapenburg và cầu Koornbrug; tùy chọn ghé Hortus botanicus (không bao gồm vé).",
+ "Lunch in the old centre and spot Molen De Valk, then take an early-afternoon train back to The Hague.": "Ăn trưa trong khu phố cổ và ngắm cối xay Molen De Valk, sau đó bắt chuyến tàu đầu giờ chiều về The Hague.",
+ "Back in The Hague — free time, Scheveningen beach or dinner in the city.": "Trở về The Hague — thời gian tự do, bãi biển Scheveningen hoặc ăn tối trong thành phố.",
+ "Gouda + Kinderdijk": "Gouda + Kinderdijk",
+ "Cheese, old town and windmills — day trip by train and bus": "Phô mai, phố cổ và cối xay gió — chuyến đi trong ngày bằng tàu và xe buýt",
+ "Train from Den Haag to Gouda; walk the old town and visit the Gouda Cheese Experience (ticket in the package).": "Đi tàu từ Den Haag đến Gouda; dạo phố cổ và ghé Gouda Cheese Experience (vé đã có trong gói).",
+ "Bus to Kinderdijk for the windmills and visitor centre (ticket in the package); return by train via Rotterdam.": "Đi xe buýt đến Kinderdijk ngắm cối xay gió và trung tâm du khách (vé đã có trong gói); quay về bằng tàu qua Rotterdam.",
+ "Tue 14 Sep": "T3, 14/9",
+ "Optional day trip: Utrecht, Delft or a free day in The Hague": "Chuyến đi trong ngày tự chọn: Utrecht, Delft hoặc một ngày tự do ở The Hague",
+ "Local transport for the optional day trip is inside the local transport line.": "Đi lại cho chuyến đi tự chọn nằm trong khoản di chuyển nội địa.",
+ "Choose one optional suggestion: Utrecht, Delft or a free day in The Hague. Green options — pick what suits the group.": "Chọn một gợi ý tự chọn: Utrecht, Delft hoặc một ngày tự do ở The Hague. Lựa chọn màu xanh — chọn phương án phù hợp với nhóm.",
+ "Back in The Hague for the late afternoon, or stay out longer.": "Trở về The Hague vào cuối chiều, hoặc ở lại lâu hơn.",
+ "Dom Tower and wharf-cellars — about 41 minutes by train": "Tháp Dom và hầm kho dưới bờ kênh — đi tàu khoảng 41 phút",
+ "Intercity from Den Haag Centraal to Utrecht Centraal (about 41 min); optional Dom Tower climb (ticket not included) or walk the Oudegracht.": "Tàu Intercity từ Den Haag Centraal đến Utrecht Centraal (khoảng 41 phút); tùy chọn leo Tháp Dom (không bao gồm vé) hoặc dạo Oudegracht.",
+ "Lunch at a canal-side café in the wharf-cellars and free time in the old centre.": "Ăn trưa tại quán café bên kênh trong hầm kho và thời gian tự do ở khu phố cổ.",
+ "Train back to The Hague; dinner in the city or near the station.": "Đi tàu về The Hague; ăn tối trong thành phố hoặc gần nhà ga.",
+ "Delft": "Delft",
+ "Historic market square and canals — short tram/train hop": "Quảng trường chợ cổ và những con kênh — đi xe điện/tàu một chặng ngắn",
+ "Tram or train from The Hague to Delft (about 15–20 min); walk Markt, the Nieuwe Kerk and the Oude Kerk.": "Đi xe điện hoặc tàu từ The Hague đến Delft (khoảng 15–20 phút); dạo Markt, Nieuwe Kerk và Oude Kerk.",
+ "Canal-side lunch and free time in the old centre, then head back to The Hague.": "Ăn trưa bên kênh và thời gian tự do trong khu phố cổ, sau đó quay về The Hague.",
+ "Free day in The Hague": "Một ngày tự do ở The Hague",
+ "Slow morning, beach or an optional museum": "Buổi sáng thong thả, ra biển hoặc ghé bảo tàng tùy chọn",
+ "Slow breakfast, then Scheveningen beach and pier, or an optional Mauritshuis visit (ticket not included).": "Bữa sáng thong thả, sau đó ra bãi biển và cầu tàu Scheveningen, hoặc tùy chọn ghé Mauritshuis (không bao gồm vé).",
+ "Explore a Hague neighbourhood or café, or pack and rest before departure.": "Khám phá một khu phố hoặc quán café ở The Hague, hoặc thu dọn hành lý và nghỉ ngơi trước khi khởi hành.",
+ "Dinner in The Hague.": "Ăn tối ở The Hague.",
+ "Wed 15 Sep": "T4, 15/9",
+ "Depart from Amsterdam Airport Schiphol": "Khởi hành từ Sân bay Amsterdam Schiphol",
+ "Breakfast in The Hague, lunch at the airport — inside the daily meal allowance.": "Bữa sáng ở The Hague, bữa trưa tại sân bay — nằm trong khoản ăn uống hằng ngày.",
+ "The airport train return leg is included in the package.": "Chặng về của vé tàu sân bay đã nằm trong gói.",
+ "Check out and take the NS train to Schiphol (about 36 min). Arrive at least 3 hours before your flight.": "Trả phòng và đi tàu NS ra Schiphol (khoảng 36 phút). Có mặt trước giờ bay ít nhất 3 giờ.",
+ "Check in, bag drop and security; lunch at the airport.": "Làm thủ tục, gửi hành lý và qua kiểm an; ăn trưa tại sân bay.",
+ "Flight home. Safe travels!": "Lên máy bay về nhà. Chúc thượng lộ bình an!",
+ "Flights": "Vé máy bay",
+ "Return airfare Hanoi ⇄ Amsterdam": "Vé máy bay khứ hồi Hà Nội ⇄ Amsterdam",
+ "Skyscanner planning fare, September 2027, 1 stop, taxes and fees included; group fare to be confirmed": "Giá dự kiến trên Skyscanner, tháng 9/2027, 1 điểm dừng, đã gồm thuế và phí; giá đoàn sẽ được xác nhận sau",
+ "Accommodation": "Lưu trú",
+ "Hague hostel bed": "Giường hostel ở The Hague",
+ "9 nights × $30/night × 26,300 ₫ = 7,101,000 ₫ — allowance set by the organiser, not yet booked": "9 đêm × $30/đêm × 26,300 ₫ = 7,101,000 ₫ — hạn mức do đơn vị tổ chức đặt ra, chưa đặt phòng",
+ "Meals & catering": "Ăn uống",
+ "Breakfast": "Bữa sáng",
+ "10 days × $6 — supermarket or simple hostel breakfast": "10 ngày × $6 — bữa sáng mua ở siêu thị hoặc chuẩn bị đơn giản tại hostel",
+ "Lunch": "Bữa trưa",
+ "10 days × $9 — sandwich, café lunch or packed lunch": "10 ngày × $9 — bánh sandwich, ăn trưa trong quán café hoặc cơm hộp",
+ "Dinner": "Bữa tối",
+ "10 days × $12 — casual restaurant, takeaway or group kitchen; includes the welcome dinner": "10 ngày × $12 — nhà hàng bình dân, đồ mang về hoặc bếp chung; bao gồm bữa tối chào mừng",
+ "Snacks & water": "Đồ ăn nhẹ & nước uống",
+ "10 days × $3 — coffee, fruit and a refillable water bottle": "10 ngày × $3 — cà phê, trái cây và bình nước cá nhân",
+ "Transport": "Di chuyển",
+ "Airport train return": "Vé tàu sân bay khứ hồi",
+ "2 × €11.10 Schiphol ↔ Den Haag Centraal, about 36 min (€22.20)": "2 × €11.10 Schiphol ↔ Den Haag Centraal, khoảng 36 phút (€22.20)",
+ "Local transport": "Di chuyển nội địa",
+ "Tram/bus in The Hague and trains for Amsterdam, Rotterdam and Gouda–Kinderdijk (€127.80)": "Xe điện/xe buýt ở The Hague và tàu đến Amsterdam, Rotterdam, Gouda–Kinderdijk (€127.80)",
+ "Activities & tickets": "Hoạt động & vé tham quan",
+ "Rijksmuseum": "Bảo tàng Rijksmuseum",
+ "Adult ticket €26.50 (Amsterdam)": "Vé người lớn €26.50 (Amsterdam)",
+ "Canal cruise": "Du thuyền kênh",
+ "One-hour Amsterdam canal cruise €20": "Du thuyền kênh Amsterdam 1 giờ €20",
+ "Kijk-Kubus": "Kijk-Kubus",
+ "Cube houses entry €3.50 (Rotterdam)": "Vé vào Nhà khối lập phương €3.50 (Rotterdam)",
+ "Gouda Cheese Experience": "Gouda Cheese Experience",
+ "Entry €16 — optional Gouda + Kinderdijk day": "Vé vào €16 — ngày tự chọn Gouda + Kinderdijk",
+ "Kinderdijk": "Kinderdijk",
+ "Windmills visitor ticket €21 — optional Gouda + Kinderdijk day": "Vé tham quan cối xay gió €21 — ngày tự chọn Gouda + Kinderdijk",
+ "Visa & insurance": "Thị thực & bảo hiểm",
+ "Schengen visa (type C) + service fee": "Thị thực Schengen (loại C) + phí dịch vụ",
+ "€130 × 28,300 ₫: €90 visa + about €40 service centre; apply July 2027": "€130 × 28,300 ₫: thị thực €90 + khoảng €40 phí trung tâm dịch vụ; nộp tháng 7/2027",
+ "Travel insurance": "Bảo hiểm du lịch",
+ "Planning quote about €35 × 28,300 ₫; replace with the insurer's premium": "Báo giá dự kiến khoảng €35 × 28,300 ₫; thay bằng phí thực tế của hãng bảo hiểm",
+ "Fees & reserve": "Phí & dự phòng",
+ "Included in the programme price": "Đã bao gồm trong giá chương trình",
+ "Group leader travel, accommodation, meals and insurance — covered separately as UEB-SITE fees and not charged to students": "Chi phí đi lại, lưu trú, ăn uống và bảo hiểm của giảng viên dẫn đoàn — chi trả riêng dưới dạng phí UEB-SITE, không thu của sinh viên",
+ "Airport transfers at home": "Đưa đón sân bay tại nơi khởi hành",
+ "Personal shopping, souvenirs, drinks beyond the meal allowance, laundry and extra snacks": "Mua sắm cá nhân, quà lưu niệm, đồ uống ngoài hạn mức ăn uống, giặt ủi và đồ ăn vặt thêm",
+ "Optional extras not in the package: Mauritshuis, Euromast, Hortus botanicus, Dom Tower, Anne Frank House, Rietveld Schröder House interior, extra museums and taxis": "Các điểm tự chọn không nằm trong gói: Mauritshuis, Euromast, Hortus botanicus, Tháp Dom, Nhà Anne Frank, nội thất Nhà Rietveld Schröder, bảo tàng khác và taxi",
+ "Any change to the 15-student group size, airfare at the time of ticketing, or EUR/VND exchange rate": "Mọi thay đổi về quy mô đoàn 15 sinh viên, giá vé máy bay tại thời điểm xuất vé, hoặc tỷ giá EUR/VND",
+ "Budgeted (estimate), not prepaid: figures are per student for a group of 15 students + 1 accompanying lecturer, from the programme budget estimate dated 15 December 2026. Nothing here is booked or paid by the organiser.": "Dự toán (ước tính), chưa thanh toán trước: số liệu tính theo đầu sinh viên cho đoàn 15 sinh viên + 1 giảng viên dẫn đoàn, từ dự toán ngân sách chương trình ngày 15/12/2026. Không có khoản nào được đặt hay trả trước bởi đơn vị tổ chức.",
+ "Airfare, accommodation, meals, transport, tickets, visa and insurance are direct programme costs. Fees & reserve are included in the package price.": "Vé máy bay, lưu trú, ăn uống, di chuyển, vé tham quan, thị thực và bảo hiểm là chi phí trực tiếp của chương trình. Phí & dự phòng đã bao gồm trong giá trọn gói.",
+ "Prices checked 15 December 2026 and converted at €1 = 28,300 ₫ and $1 = 26,300 ₫ (the budget's planning rates). Train fares are NS second-class 'from' prices.": "Giá được kiểm tra ngày 15/12/2026 và quy đổi theo tỷ giá €1 = 28,300 ₫ và $1 = 26,300 ₫ (tỷ giá lập dự toán). Giá vé tàu là giá 'từ' hạng hai của NS.",
+ "Meals are planned at $30/day: breakfast $6, lunch $9, dinner $12 and snacks $3. The Day 1 welcome dinner and optional Day 5 group dinner use the normal allowance.": "Ăn uống dự kiến $30/ngày: sáng $6, trưa $9, tối $12 và đồ ăn nhẹ $3. Bữa tối chào mừng Ngày 1 và bữa tối nhóm tự chọn Ngày 5 dùng chung hạn mức bình thường.",
+ "The $30/night Hague hostel bed is an organiser allowance, not a confirmed rate. No hostel or neighbourhood has been booked. The airfare is a planning fare and must be checked and locked for the exact dates.": "Giường hostel $30/đêm ở The Hague là hạn mức do đơn vị tổ chức đặt ra, chưa phải giá xác nhận. Chưa đặt hostel hay khu phố nào. Giá vé máy bay là giá dự kiến và cần được kiểm tra, chốt cho đúng ngày.",
+ "UEB-SITE fees for the accompanying group leader are covered separately by UEB and are not part of the student price.": "Phí UEB-SITE cho giảng viên dẫn đoàn được UEB chi trả riêng và không nằm trong giá sinh viên.",
+ "Check opening hours and book timed tickets (Rijksmuseum, canal cruise) before you travel. Optional tickets (Mauritshuis, Euromast, Hortus botanicus, Dom Tower) are paid separately if you choose them.": "Kiểm tra giờ mở cửa và đặt trước vé theo khung giờ (Rijksmuseum, du thuyền kênh) trước khi đi. Vé tự chọn (Mauritshuis, Euromast, Hortus botanicus, Tháp Dom) được trả riêng nếu bạn chọn.",
+ "Fees & reserve are shown as one combined amount; the internal breakdown is not displayed.": "Phí & dự phòng được hiển thị thành một khoản gộp; không hiển thị chi tiết bên trong.",
+ "Budget planning rates: €1 = 28,300 ₫ and $1 = 26,300 ₫": "Tỷ giá lập dự toán: €1 = 28,300 ₫ và $1 = 26,300 ₫",
+ "International graduate school of policy-oriented critical social science · Erasmus University Rotterdam · The Hague": "Trường cao học quốc tế về khoa học xã hội phê phán, định hướng chính sách · Đại học Erasmus Rotterdam · The Hague",
+ "ISS building, Kortenaerkade 12, The Hague": "Tòa nhà ISS, Kortenaerkade 12, The Hague",
+ "Founded": "Thành lập",
+ "Part of": "Trực thuộc",
+ "Erasmus University Rotterdam since 1 July 2009": "Đại học Erasmus Rotterdam từ ngày 1/7/2009",
+ "Location": "Địa điểm",
+ "Kortenaerkade 12, The Hague — the City of Peace and Justice": "Kortenaerkade 12, The Hague — Thành phố Hòa bình và Công lý",
+ "Alumni": "Cựu sinh viên",
+ "More than 11,000 in over 100 countries": "Hơn 11.000 người tại hơn 100 quốc gia",
+ "The International Institute of Social Studies (ISS) is an international graduate school of policy-oriented critical social science. It brings together students and teachers from the Global South and the North in a European environment.": "Viện Nghiên cứu Khoa học Xã hội Quốc tế (ISS) là trường cao học quốc tế về khoa học xã hội phê phán, định hướng chính sách. Trường quy tụ sinh viên và giảng viên từ các nước Nam bán cầu và Bắc bán cầu trong môi trường châu Âu.",
+ "Established in 1952 by Dutch universities and the Netherlands Ministry of Education, ISS does research, teaching and public service in development studies and international cooperation. It is based in The Hague and has been a University Institute of Erasmus University Rotterdam (EUR) since 1 July 2009.": "Được thành lập năm 1952 bởi các trường đại học Hà Lan và Bộ Giáo dục Hà Lan, ISS thực hiện nghiên cứu, giảng dạy và phục vụ cộng đồng trong lĩnh vực nghiên cứu phát triển và hợp tác quốc tế. Trường đặt tại The Hague và là Viện Đại học trực thuộc Đại học Erasmus Rotterdam (EUR) từ ngày 1/7/2009.",
+ "Students graduating from ISS receive diplomas and degrees that bear the names of both ISS and EUR, and ISS staff and students have access to EUR facilities and resources while staying in The Hague.": "Sinh viên tốt nghiệp ISS nhận bằng và chứng chỉ mang tên cả ISS và EUR; cán bộ, sinh viên ISS được sử dụng cơ sở vật chất và nguồn lực của EUR trong khi vẫn ở The Hague.",
+ "Founded as the International Institute of Social Studies by Dutch universities and the Netherlands Ministry of Education. The first cohort of 20 students — most from South and East Asia — began a two-year MA programme. Queen Juliana offered part of the royal Paleis Noordeinde to house the Institute and NUFFIC.": "Được thành lập với tên Viện Nghiên cứu Khoa học Xã hội Quốc tế bởi các trường đại học Hà Lan và Bộ Giáo dục Hà Lan. Khóa đầu tiên gồm 20 sinh viên — phần lớn đến từ Nam và Đông Á — bắt đầu chương trình MA hai năm. Nữ hoàng Juliana đã dành một phần Cung điện Hoàng gia Noordeinde làm trụ sở cho Viện và NUFFIC.",
+ "ISS became research-based as well as teaching-based; shorter Post-Graduate Diploma courses were introduced alongside the MA.": "ISS trở thành viện vừa giảng dạy vừa nghiên cứu; các khóa Văn bằng Sau đại học ngắn hơn được đưa vào bên cạnh chương trình MA.",
+ "Moved to the former Hotel Wittebrug. The Institute widened its focus to NGOs, universities, trade unions and grassroots organisations, and its right to award PhDs was formally recognised in law.": "Chuyển đến Khách sạn Wittebrug cũ. Viện mở rộng trọng tâm sang các tổ chức phi chính phủ, trường đại học, công đoàn và tổ chức cơ sở, và quyền cấp bằng tiến sĩ được công nhận chính thức trong luật.",
+ "Moved to its present home — the former headquarters of the Netherlands Post and Telecommunications (PTT) at Kortenaerkade 12, The Hague. A major reconstruction in 2016 added a new lobby and coffee lounge.": "Chuyển đến trụ sở hiện nay — tòa nhà từng là trụ sở Tổng công ty Bưu chính Viễn thông Hà Lan (PTT) tại Kortenaerkade 12, The Hague. Đợt cải tạo lớn năm 2016 đã bổ sung sảnh chờ và khu vực cà phê mới.",
+ "On 1 July ISS became a University Institute of Erasmus University Rotterdam, keeping its mission, location and relative autonomy while gaining access to EUR facilities, resources and research funding.": "Ngày 1/7, ISS trở thành Viện Đại học trực thuộc Đại học Erasmus Rotterdam, giữ nguyên sứ mệnh, địa điểm và quyền tự chủ tương đối đồng thời tiếp cận cơ sở vật chất, nguồn lực và kinh phí nghiên cứu của EUR.",
+ "Today": "Ngày nay",
+ "A diverse, inclusive and dynamic global institute with researchers and students from all over the world and alumni in over 100 countries.": "Một viện toàn cầu đa dạng, hòa nhập và năng động với các nhà nghiên cứu và sinh viên từ khắp thế giới cùng hơn 100 quốc gia có cựu sinh viên.",
+ "Core curriculum of the MA in Development Studies (MADS), ISS's flagship one-year master's: 60 EC over 12 months — 40 EC of coursework plus a 20 EC thesis — organised in four 10-week blocks (eight weeks of classes, one week of exams and assignments, and one week of extracurricular activities).": "Chương trình học cốt lõi của MA in Development Studies (MADS), chương trình thạc sĩ một năm đặc trưng của ISS: 60 EC trong 12 tháng — 40 EC học phần và 20 EC luận văn — tổ chức thành bốn khối 10 tuần (tám tuần học, một tuần thi và bài tập, một tuần hoạt động ngoại khóa).",
+ "ISS study-tour focus: development economics, climate change and water governance — taught at ISS in The Hague, with study visits to institutions and businesses in Rotterdam and The Hague. Students receive an ISS Certificate of Attendance; the programme does not convert into academic credits.": "Trọng tâm Study Tour của ISS: kinh tế phát triển, biến đổi khí hậu và quản trị nguồn nước — giảng dạy tại ISS ở The Hague, kèm các chuyến tham quan cơ quan và doanh nghiệp tại Rotterdam và The Hague. Sinh viên nhận Chứng nhận tham dự (Certificate of Attendance) của ISS; chương trình không quy đổi thành tín chỉ học thuật.",
+ "Block 1 · Three general courses": "Khối 1 · Ba học phần đại cương",
+ "Histories and Theories of Development": "Lịch sử và Lý thuyết Phát triển",
+ "Foundational theories and debates that have shaped development thinking.": "Các lý thuyết và tranh luận nền tảng đã định hình tư duy về phát triển.",
+ "Grand Challenges and Societal Transformations": "Những Thách thức Lớn và Chuyển đổi Xã hội",
+ "Contemporary global challenges: social justice, just transitions, conflict and peace, governance, public policy, environment and sustainability, gender, and human rights.": "Các thách thức toàn cầu đương đại: công bằng xã hội, chuyển đổi công bằng, xung đột và hòa bình, quản trị, chính sách công, môi trường và phát triển bền vững, giới và quyền con người.",
+ "Doing Development Research": "Nghiên cứu Phát triển",
+ "Research design and methods for studying development and social change.": "Thiết kế và phương pháp nghiên cứu để tìm hiểu phát triển và biến đổi xã hội.",
+ "Blocks 2–3 · Electives & research methods": "Khối 2–3 · Môn tự chọn & phương pháp nghiên cứu",
+ "Students choose elective and research methodology courses and may follow one of five pathways: Development Economics, Environment, Politics & Governance, Social Innovation, or Social Justice. Electives include Policy Analysis, Design and Implementation; Feminist Perspectives on Gender and Development; Human Rights: From Promises to Tactics; Political Economy of Agriculture and Food; Monitoring and Evaluation; and more.": "Sinh viên chọn các học phần tự chọn và phương pháp nghiên cứu, có thể theo một trong năm hướng: Kinh tế Phát triển, Môi trường, Chính trị & Quản trị, Đổi mới Xã hội, hoặc Công bằng Xã hội. Các môn tự chọn gồm Phân tích, Thiết kế và Thực hiện Chính sách; Quan điểm Nữ quyền về Giới và Phát triển; Quyền Con người: Từ Cam kết đến Hành động; Kinh tế Chính trị của Nông nghiệp và Lương thực; Giám sát và Đánh giá; và nhiều môn khác.",
+ "Thesis · 20 EC": "Luận văn · 20 EC",
+ "A theory-oriented thesis or a practice-oriented thesis with an assignment commissioned by a development organisation. The Thesis Market in Block 1 connects students with staff and topics.": "Luận văn theo hướng lý thuyết hoặc theo hướng thực hành với một nhiệm vụ được tổ chức phát triển ủy thác. Chợ đề tài luận văn ở Khối 1 giúp sinh viên gặp gỡ giảng viên và tìm hiểu đề tài.",
+ "MA in Development Studies — 12 months, 60 EC, English": "MA in Development Studies — 12 tháng, 60 EC, tiếng Anh",
+ "Mundus Master in Public Policy — 2 years, English": "Mundus Master in Public Policy — 2 năm, tiếng Anh",
+ "PhD programme — 4 years": "Chương trình tiến sĩ — 4 năm",
+ "Minors, joint programmes and short or online courses": "Chương trình phụ, chương trình liên kết và khóa học ngắn hạn/trực tuyến",
+ "On this trip, ISS classes run Tue 7 – Fri 10 September 2027 at Kortenaerkade 12, The Hague (about five days, 09:00–16:00). The academic focus is development economics, climate change and water governance, with visits to institutions and businesses in Rotterdam and The Hague.": "Trong chuyến đi này, các lớp học tại ISS diễn ra từ Thứ Ba 7 – Thứ Sáu 10/9/2027 tại Kortenaerkade 12, The Hague (khoảng năm ngày, 09:00–16:00). Trọng tâm học thuật là kinh tế phát triển, biến đổi khí hậu và quản trị nguồn nước, kèm tham quan các cơ quan và doanh nghiệp tại Rotterdam và The Hague.",
+ "ISS — About ISS": "ISS — Giới thiệu về ISS",
+ "ISS — A brief history of ISS": "ISS — Lược sử ISS",
+ "ISS — MA Development Studies: programme overview": "ISS — MA in Development Studies: tổng quan chương trình",
+ "ISS — Teaching programmes": "ISS — Các chương trình giảng dạy",
+ "International Institute of Social Studies (ISS)": "Viện Nghiên cứu Khoa học Xã hội Quốc tế (ISS)",
+ "Erasmus University Rotterdam": "Đại học Erasmus Rotterdam",
+ "Skip to trip controls": "Chuyển đến điều khiển chuyến đi",
+ "Trip details": "Chi tiết chuyến đi",
+ "Close panel": "Đóng bảng",
+ "Trip views": "Chế độ xem chuyến đi",
+ "Display currency": "Đơn vị tiền tệ",
+ "Display language": "Ngôn ngữ hiển thị",
+ "Open budget breakdown": "Mở chi tiết ngân sách",
+ "6–15 Sep 2027 · 9 nights in The Hague": "6–15 tháng 9, 2027 · 9 đêm tại The Hague",
+ "Total budget": "Tổng ngân sách",
+ "per student": "/ sinh viên",
+ "Itinerary": "Hành trình",
+ "Budget": "Ngân sách",
+ "About ISS": "Về ISS",
+ "6–15 Sep 2027 · 10 days": "6–15 tháng 9, 2027 · 10 ngày",
+ "Per student": "Mỗi sinh viên",
+ "Interactive map of the Netherlands study trip": "Bản đồ tương tác chuyến Study Tour Hà Lan",
+ "Netherlands Study Trip · 6–15 Sep 2027": "Study Tour Hà Lan · 6–15/9/2027",
+ "BASE": "ĐIỂM NEO",
+ "FULL DAY": "CẢ NGÀY",
+ "HALF DAY": "NỬA NGÀY",
+ "AIRPORT": "SÂN BAY",
+ "OPTIONAL": "TỰ CHỌN",
+ "Budgeted (estimate)": "Dự toán (ước tính)",
+ "9 nights base": "9 đêm tại căn cứ",
+ "arrival & departure": "đến & khởi hành",
+ "optional excursion from The Hague": "chuyến đi tự chọn từ The Hague",
+ "mandatory excursion from The Hague": "chuyến đi bắt buộc từ The Hague",
+ "Stay": "Lưu trú",
+ "Getting there": "Cách di chuyển",
+ "Getting around": "Đi lại trong thành phố",
+ "Good to know": "Lưu ý",
+ "What you'll do": "Hoạt động",
+ "Meals": "Ăn uống",
+ "Budget allowance — not yet booked. No hostel or neighbourhood has been chosen; directions use ISS and Den Haag Centraal/HS.": "Hạn mức dự toán — chưa đặt phòng. Chưa chọn hostel hay khu phố nào; chỉ dẫn dựa trên ISS và Den Haag Centraal/HS.",
+ "{amount}/night × {nights} nights = {total}": "{amount}/đêm × {nights} đêm = {total}",
+ "Tram and bus rides are covered by the {amount} local transport allowance. ISS is at Kortenaerkade 12; the exact route depends on the final hostel address.": "Xe điện và xe buýt được chi trả từ hạn mức di chuyển nội địa {amount}. ISS ở Kortenaerkade 12; lộ trình chính xác tùy địa chỉ hostel cuối cùng.",
+ "{minutes} min each way · {amount} return (estimate)": "{minutes} phút mỗi chiều · {amount} khứ hồi (ước tính)",
+ "Click for details and photos": "Nhấn để xem chi tiết và ảnh",
+ "See Day {n} →": "Xem Ngày {n} →",
+ "Stop costs": "Chi phí tại điểm",
+ "local transport": "di chuyển nội địa",
+ "transport + tickets": "di chuyển + vé",
+ "optional trip": "chuyến đi tự chọn",
+ "airport train return": "tàu sân bay khứ hồi",
+ "Legend": "Chú giải",
+ "How to read the map": "Cách đọc bản đồ",
+ "NS Intercity · mandatory day trip": "Tàu NS Intercity · chuyến đi bắt buộc",
+ "Optional suggestion · green markers & routes": "Gợi ý tự chọn · điểm & tuyến màu xanh",
+ "Airport train · Schiphol transfers": "Tàu sân bay · trung chuyển Schiphol",
+ "Mandatory: The Hague, Amsterdam, Rotterdam. Green = optional. Click a line or marker for photos, timing and costs.": "Bắt buộc: The Hague, Amsterdam, Rotterdam. Màu xanh = tự chọn. Nhấn vào tuyến hoặc điểm để xem ảnh, thời gian và chi phí.",
+ "Prices are estimates · checked Dec 2026 · 1 EUR = {eur} · 1 USD = {usd} ({asOf})": "Giá là ước tính · kiểm tra tháng 12/2026 · 1 EUR = {eur} · 1 USD = {usd} ({asOf})",
+ "All nine nights are in The Hague. Classes run Tue 7 – Fri 10 Sep at ISS; excursions go by train. Day totals include a pro-rata share of fees and reserve.": "Cả chín đêm đều ở The Hague. Các lớp học diễn ra Thứ Ba 7 – Thứ Sáu 10/9 tại ISS; các chuyến đi bằng tàu. Tổng mỗi ngày đã gồm phần phí & dự phòng chia theo tỷ lệ.",
+ "Mandatory": "Bắt buộc",
+ "Optional": "Tự chọn",
+ "Leiden · Utrecht · alternatives": "Leiden · Utrecht · phương án khác",
+ "Day {n}": "Ngày {n}",
+ "· Optional": " · Tự chọn",
+ "Green options — pick one suggestion": "Lựa chọn màu xanh — chọn một gợi ý",
+ "Meals:": "Ăn uống:",
+ "Transport:": "Di chuyển:",
+ "Day total · incl. fees & reserve share": "Tổng ngày · gồm phần phí & dự phòng",
+ "Show on map →": "Xem trên bản đồ →",
+ "Show {place} on the map for Day {n}": "Xem {place} trên bản đồ cho Ngày {n}",
+ "Total budget · per student": "Tổng ngân sách · mỗi sinh viên",
+ "Ten days, nine nights in The Hague: flights, accommodation, meals, transport, tickets, visa and insurance, plus fees and a reserve. Budgeted (estimate) — not prepaid. UEB-SITE fees for the group leader are covered separately.": "Mười ngày, chín đêm tại The Hague: vé máy bay, lưu trú, ăn uống, di chuyển, vé tham quan, thị thực và bảo hiểm, cùng phí và dự phòng. Dự toán (ước tính) — chưa thanh toán trước. Phí UEB-SITE cho giảng viên dẫn đoàn được chi trả riêng.",
+ "Programme costs": "Chi phí chương trình",
+ "Where the money goes": "Các khoản chi",
+ "Day by day": "Theo từng ngày",
+ "Day": "Ngày",
+ "Where": "Địa điểm",
+ "Total": "Tổng",
+ "Total per student": "Tổng mỗi sinh viên",
+ "optional": "tự chọn",
+ "Each day includes its pro-rata share of fees and reserve.": "Mỗi ngày đã gồm phần phí & dự phòng chia theo tỷ lệ.",
+ "Not in the total": "Không tính trong tổng",
+ "FX: 1 EUR = {eur} · 1 USD = {usd} · {asOf} ({note}). Train fares are NS second-class 'from' prices.": "Tỷ giá: 1 EUR = {eur} · 1 USD = {usd} · {asOf} ({note}). Giá vé tàu là giá 'từ' hạng hai của NS.",
+ "Photo credits ({n})": "Nguồn ảnh ({n})",
+ "Photo: ": "Ảnh: ",
+ " · Wikimedia Commons": " · Wikimedia Commons",
+ "What is ISS?": "ISS là gì?",
+ "History": "Lịch sử",
+ "Core curriculum": "Chương trình học cốt lõi",
+ "Programmes at ISS": "Các chương trình tại ISS",
+ "ISS on this study tour": "ISS trong Study Tour này",
+ "Sources": "Nguồn tham khảo",
+ "Map unavailable": "Không có bản đồ",
+ "The map couldn't load.": "Không tải được bản đồ.",
+ "It needs an internet connection for Leaflet and the map tiles. Your itinerary and {amount} per-student budget are still available from the buttons at the top.": "Bản đồ cần kết nối internet để tải Leaflet và các ô bản đồ. Lịch trình và ngân sách {amount} mỗi sinh viên vẫn xem được từ các nút ở trên.",
+ "Photo": "Ảnh",
+ "Previous photo": "Ảnh trước",
+ "Next photo": "Ảnh tiếp theo",
+ "No picture yet": "Chưa có ảnh"
 };
 const TRIP={
  "title": "Netherlands Study Trip",
@@ -1350,33 +1734,17 @@ const TRIP={
     "totalVnd": 4669500
    },
    {
-    "key": "fees",
-    "label": "Fees & contributions",
+    "key": "fees-reserve",
+    "label": "Fees & reserve",
+    "noBreakdown": true,
     "items": [
      {
-      "label": "Management, contributions & funds",
-      "detail": "20.25% of student revenue: 2% tax + 5.25% university + 2% direct + 3% indirect + 8% S&T fund (cohort total 233,756,304 ₫)",
-      "amountVnd": 15583753
-     },
-     {
-      "label": "Admissions & communications",
-      "detail": "10% of student revenue for recruitment and communications (cohort total 115,435,212 ₫)",
-      "amountVnd": 7695681
+      "label": "Fees & reserve",
+      "detail": "Included in the programme price",
+      "amountVnd": 30275508
      }
     ],
-    "totalVnd": 23279434
-   },
-   {
-    "key": "reserve",
-    "label": "Programme reserve",
-    "items": [
-     {
-      "label": "Programme reserve",
-      "detail": "10% markup on the total student-borne cost (cohort total 104,941,104 ₫)",
-      "amountVnd": 6996074
-     }
-    ],
-    "totalVnd": 6996074
+    "totalVnd": 30275508
    }
   ],
   "directVnd": 46681300,
@@ -1391,12 +1759,13 @@ const TRIP={
   ],
   "notes": [
    "Budgeted (estimate), not prepaid: figures are per student for a group of 15 students + 1 accompanying lecturer, from the programme budget estimate dated 15 December 2026. Nothing here is booked or paid by the organiser.",
-   "Airfare, accommodation, meals, transport, tickets, visa and insurance are direct programme costs. Fees & contributions (20.25% + 10% of student revenue) and the programme reserve (10% markup on the total student-borne cost) are included in the package price.",
+   "Airfare, accommodation, meals, transport, tickets, visa and insurance are direct programme costs. Fees & reserve are included in the package price.",
    "Prices checked 15 December 2026 and converted at €1 = 28,300 ₫ and $1 = 26,300 ₫ (the budget's planning rates). Train fares are NS second-class 'from' prices.",
    "Meals are planned at $30/day: breakfast $6, lunch $9, dinner $12 and snacks $3. The Day 1 welcome dinner and optional Day 5 group dinner use the normal allowance.",
    "The $30/night Hague hostel bed is an organiser allowance, not a confirmed rate. No hostel or neighbourhood has been booked. The airfare is a planning fare and must be checked and locked for the exact dates.",
    "UEB-SITE fees for the accompanying group leader are covered separately by UEB and are not part of the student price.",
-   "Check opening hours and book timed tickets (Rijksmuseum, canal cruise) before you travel. Optional tickets (Mauritshuis, Euromast, Hortus botanicus, Dom Tower) are paid separately if you choose them."
+   "Check opening hours and book timed tickets (Rijksmuseum, canal cruise) before you travel. Optional tickets (Mauritshuis, Euromast, Hortus botanicus, Dom Tower) are paid separately if you choose them.",
+   "Fees & reserve are shown as one combined amount; the internal breakdown is not displayed."
   ]
  },
  "credits": [
@@ -1814,7 +2183,14 @@ const TRIP={
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 let currency = "VND";
-const vndFmt = (v) => Math.round(Number(v) || 0).toLocaleString("en-US") + " ₫";
+let lang = "EN";
+const tr = (s) => (lang === "VI" ? (typeof VI !== "undefined" && Object.prototype.hasOwnProperty.call(VI, s) ? VI[s] : s) : s);
+const tf = (s, vars) => {
+  let out = tr(s);
+  for (const [k, v] of Object.entries(vars || {})) out = out.split("{" + k + "}").join(v);
+  return out;
+};
+const vndFmt = (v) => Math.round(Number(v) || 0).toLocaleString(lang === "VI" ? "vi-VN" : "en-US") + " ₫";
 const usdFmt = (v) => "$" + Math.round((Number(v) || 0) / TRIP.fx.USD).toLocaleString("en-US");
 const money = (v) => (currency === "VND" ? vndFmt(v) : usdFmt(v));
 const moneyExact = (v) => {
@@ -1829,8 +2205,10 @@ const PLACE_BY_ID = Object.fromEntries(TRIP.places.map((p) => [p.id, p]));
 const BUDGET_ITEMS = TRIP.budget.categories.flatMap((c) => c.items.map((it) => ({ ...it, category: c.key })));
 const ACCOMMODATION_ITEM = BUDGET_ITEMS.find((it) => it.category === "accommodation") || { amountVnd: 0 };
 const LOCAL_TRANSIT_ITEM = BUDGET_ITEMS.find((it) => /^Local transport/i.test(it.label)) || { amountVnd: 0 };
+const VIEW_BUTTONS = { itinerary: "view-itin", budget: "view-budget", about: "view-about" };
 const markers = new Map();
 let map = null;
+let legendControl = null;
 let panelView = null;
 
 function primaryDay(p) { return p.kind === "base" ? 4 : p.days[0]; }
@@ -1856,13 +2234,13 @@ function popupOpts() {
   };
 }
 function popupBadges(p) {
-  const opt = p.optional ? `<span class="badge optional">OPTIONAL</span>` : "";
-  return `${opt}<span class="badge ${p.kind}">${BADGES[p.kind]}</span><span class="badge credit">Budgeted (estimate)</span>`;
+  const opt = p.optional ? `<span class="badge optional">${esc(tr("OPTIONAL"))}</span>` : "";
+  return `${opt}<span class="badge ${p.kind}">${esc(tr(BADGES[p.kind]))}</span><span class="badge credit">${esc(tr("Budgeted (estimate)"))}</span>`;
 }
 
-function carHTML(list, label = "Photo") {
-  if (!Array.isArray(list) || !list.length) return `<div class="car"><div class="none">No picture yet</div></div>`;
-  return `<div class="car"><div class="trk">${list.map((u, i) => `<img src="${esc(u)}" alt="${esc(label)} photo ${i + 1}" draggable="false" onerror="tripImgFail(this)">`).join("")}</div><button type="button" class="nv pv" aria-label="Previous photo">‹</button><button type="button" class="nv nx" aria-label="Next photo">›</button><span class="ct" aria-live="polite">1/${list.length}</span></div>`;
+function carHTML(list, label = tr("Photo")) {
+  if (!Array.isArray(list) || !list.length) return `<div class="car"><div class="none">${esc(tr("No picture yet"))}</div></div>`;
+  return `<div class="car"><div class="trk">${list.map((u, i) => `<img src="${esc(u)}" alt="${esc(label)} ${i + 1}" draggable="false" onerror="tripImgFail(this)">`).join("")}</div><button type="button" class="nv pv" aria-label="${esc(tr("Previous photo"))}">‹</button><button type="button" class="nv nx" aria-label="${esc(tr("Next photo"))}">›</button><span class="ct" aria-live="polite">1/${list.length}</span></div>`;
 }
 
 function wireCar(root, list) {
@@ -1904,7 +2282,7 @@ window.tripImgFail = (img) => {
   const car = track.closest(".car");
   const left = track.querySelectorAll("img").length;
   if (!left) {
-    if (car) car.innerHTML = `<div class="none">No picture yet</div>`;
+    if (car) car.innerHTML = `<div class="none">${esc(tr("No picture yet"))}</div>`;
     return;
   }
   const ct = car && car.querySelector(".ct");
@@ -1916,18 +2294,19 @@ function placeCard(p) {
   d.className = "pop";
   d.dataset.place = p.id;
   const dayN = primaryDay(p);
-  const context = p.kind === "base" ? "9 nights base" : p.kind === "airport" ? "arrival & departure" : (p.optional ? "optional excursion from The Hague" : "mandatory excursion from The Hague");
+  const context = p.kind === "base" ? tr("9 nights base") : p.kind === "airport" ? tr("arrival & departure") : (p.optional ? tr("optional excursion from The Hague") : tr("mandatory excursion from The Hague"));
   const nightly = TRIP.nights ? ACCOMMODATION_ITEM.amountVnd / TRIP.nights : 0;
+  const stayLine = tf("{amount}/night × {nights} nights = {total}", { amount: moneyExact(nightly), nights: TRIP.nights, total: money(ACCOMMODATION_ITEM.amountVnd) });
   const stay = p.kind === "base"
-    ? `<div class="pop-sec"><h4>Stay</h4><p><b>Hague hostel bed</b> · ${moneyExact(nightly)}/night × ${TRIP.nights} nights = <b>${money(ACCOMMODATION_ITEM.amountVnd)}</b><br><span class="muted">Budget allowance — not yet booked. No hostel or neighbourhood has been chosen; directions use ISS and Den Haag Centraal/HS.</span></p></div>`
+    ? `<div class="pop-sec"><h4>${esc(tr("Stay"))}</h4><p><b>${esc(tr("Hague hostel bed"))}</b> · ${esc(stayLine)}<br><span class="muted">${esc(tr("Budget allowance — not yet booked. No hostel or neighbourhood has been chosen; directions use ISS and Den Haag Centraal/HS."))}</span></p></div>`
     : "";
   const gettingThere = p.transport
-    ? `<div class="pop-sec"><h4>Getting there</h4><p><b>${esc(p.transport.label)}</b> · ${p.transport.minutes} min each way<br><span class="muted">${esc(p.transport.note)} · ${money(p.transport.roundTripVnd)} return (estimate)</span></p></div>`
-    : `<div class="pop-sec"><h4>Getting around</h4><p>Tram and bus rides are covered by the <b>${money(LOCAL_TRANSIT_ITEM.amountVnd)}</b> local transport allowance. ISS is at Kortenaerkade 12; the exact route depends on the final hostel address.</p></div>`;
+    ? `<div class="pop-sec"><h4>${esc(tr("Getting there"))}</h4><p><b>${esc(tr(p.transport.label))}</b><br><span class="muted">${esc(tr(p.transport.note))} · ${esc(tf("{minutes} min each way · {amount} return (estimate)", { minutes: p.transport.minutes, amount: money(p.transport.roundTripVnd) }))}</span></p></div>`
+    : `<div class="pop-sec"><h4>${esc(tr("Getting around"))}</h4><p>${esc(tf("Tram and bus rides are covered by the {amount} local transport allowance. ISS is at Kortenaerkade 12; the exact route depends on the final hostel address.", { amount: money(LOCAL_TRANSIT_ITEM.amountVnd) }))}</p></div>`;
   const tips = p.tips && p.tips.length
-    ? `<div class="pop-sec"><h4>Good to know</h4><ul>${p.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
+    ? `<div class="pop-sec"><h4>${esc(tr("Good to know"))}</h4><ul>${p.tips.map((t) => `<li>${esc(tr(t))}</li>`).join("")}</ul></div>`
     : "";
-  d.innerHTML = `${carHTML(p.photos, p.name)}<div class="pop-body"><div class="pop-badges">${popupBadges(p)}</div><h3>${esc(p.name)}</h3><p class="region">${esc(p.region)} · ${context}</p><p class="summary">${esc(p.summary)}</p>${stay}<div class="pop-sec"><h4>What you'll do</h4><ul>${p.whatYouDo.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>${gettingThere}<div class="pop-sec"><h4>Meals</h4><p>${esc(p.meals)}</p></div><div class="pop-sec"><h4>Budgeted (estimate)</h4><ul>${p.budgeted.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><div class="budget-strip"><span class="bs-label">Stop costs<small>${esc(STOP_COST_KIND[p.kind])}</small></span><strong>${money(p.budgetVnd)}</strong></div>${tips}<button type="button" class="see-day" data-day="${dayN}">See Day ${dayN} →</button></div>`;
+  d.innerHTML = `${carHTML(p.photos, tr(p.name))}<div class="pop-body"><div class="pop-badges">${popupBadges(p)}</div><h3>${esc(p.name)}</h3><p class="region">${esc(tr(p.region))} · ${esc(context)}</p><p class="summary">${esc(tr(p.summary))}</p>${stay}<div class="pop-sec"><h4>${esc(tr("What you'll do"))}</h4><ul>${p.whatYouDo.map((x) => `<li>${esc(tr(x))}</li>`).join("")}</ul></div>${gettingThere}<div class="pop-sec"><h4>${esc(tr("Meals"))}</h4><p>${esc(tr(p.meals))}</p></div><div class="pop-sec"><h4>${esc(tr("Budgeted (estimate)"))}</h4><ul>${p.budgeted.map((x) => `<li>${esc(tr(x))}</li>`).join("")}</ul></div><div class="budget-strip"><span class="bs-label">${esc(tr("Stop costs"))}<small>${esc(tr(STOP_COST_KIND[p.kind]))}</small></span><strong>${money(p.budgetVnd)}</strong></div>${tips}<button type="button" class="see-day" data-day="${dayN}">${esc(tf("See Day {n} →", { n: dayN }))}</button></div>`;
   wireCar(d, p.photos || []);
   const see = d.querySelector(".see-day");
   if (see) see.addEventListener("click", (e) => {
@@ -1938,20 +2317,25 @@ function placeCard(p) {
 }
 
 function legTip(p) {
-  const tr = p.transport;
-  if (!tr) return "";
+  const trn = p.transport;
+  if (!trn) return "";
   const pic = p.photos && p.photos[0] ? `<img class="tt" src="${esc(p.photos[0])}" alt="" onerror="this.remove()">` : "";
-  return `${pic}<b>${esc(p.name)}</b><br>${esc(tr.label)}<br>${tr.minutes} min each way · ${money(tr.roundTripVnd)} return (estimate)<br><i>Click for details and photos</i>`;
+  const line = tf("{minutes} min each way · {amount} return (estimate)", { minutes: trn.minutes, amount: money(trn.roundTripVnd) });
+  return `${pic}<b>${esc(tr(p.name))}</b><br>${esc(tr(trn.label))}<br>${esc(line)}<br><i>${esc(tr("Click for details and photos"))}</i>`;
 }
 
-const fxLine = () => `Prices are estimates · checked Dec 2026 · 1 EUR = ${vndFmt(TRIP.fx.EUR)} · 1 USD = ${vndFmt(TRIP.fx.USD)} (${TRIP.fx.asOf})`;
+const fxLine = () => tf("Prices are estimates · checked Dec 2026 · 1 EUR = {eur} · 1 USD = {usd} ({asOf})", { eur: vndFmt(TRIP.fx.EUR), usd: vndFmt(TRIP.fx.USD), asOf: TRIP.fx.asOf });
+
+function legendHTML() {
+  return `<button type="button" class="legend-toggle" aria-expanded="false" aria-controls="legend-body">${esc(tr("Legend"))} <span aria-hidden="true">▾</span></button><div class="legend-body" id="legend-body"><div class="legend-title">${esc(tr("How to read the map"))}</div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.intercity.color}"></i><span>${esc(tr("NS Intercity · mandatory day trip"))}</span></div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.optional.color}"></i><span>${esc(tr("Optional suggestion · green markers & routes"))}</span></div><div class="leg-row"><i class="sw dotted" style="border-color:${FAMILIES.airport.color}"></i><span>${esc(tr("Airport train · Schiphol transfers"))}</span></div><div class="hint">${esc(tr("Mandatory: The Hague, Amsterdam, Rotterdam. Green = optional. Click a line or marker for photos, timing and costs."))}</div><div class="fx">${esc(fxLine())}</div></div>`;
+}
 
 function addLegend() {
   const lg = L.control({ position: "bottomleft" });
   lg.onAdd = () => {
     const d = L.DomUtil.create("div", "legend");
     d.id = "legend-box";
-    d.innerHTML = `<button type="button" class="legend-toggle" aria-expanded="false" aria-controls="legend-body">Legend <span aria-hidden="true">▾</span></button><div class="legend-body" id="legend-body"><div class="legend-title">How to read the map</div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.intercity.color}"></i><span><b>NS Intercity</b> · mandatory day trip</span></div><div class="leg-row"><i class="sw dashed" style="border-color:${FAMILIES.optional.color}"></i><span><b>Optional suggestion</b> · green markers & routes</span></div><div class="leg-row"><i class="sw dotted" style="border-color:${FAMILIES.airport.color}"></i><span><b>Airport train</b> · Schiphol transfers</span></div><div class="hint">Mandatory: The Hague, Amsterdam, Rotterdam. Green = optional. Click a line or marker for photos, timing and costs.</div><div class="fx">${esc(fxLine())}</div></div>`;
+    d.innerHTML = legendHTML();
     const btn = d.querySelector(".legend-toggle");
     if (btn) btn.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -1962,7 +2346,15 @@ function addLegend() {
     if (window.L && L.DomEvent) { L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); }
     return d;
   };
+  legendControl = lg;
   lg.addTo(map);
+}
+
+function refreshLegend() {
+  if (!map || !legendControl) return;
+  map.removeControl(legendControl);
+  legendControl = null;
+  addLegend();
 }
 
 function mountMap() {
@@ -2033,13 +2425,13 @@ function renderItinerary() {
   const cards = TRIP.days.map((d, i) => {
     const place = PLACE_BY_ID[d.placeId];
     const optional = !!d.optional;
-    const blocks = d.blocks.map((b) => `<li><span class="when">${esc(b.when)}</span><span>${esc(b.text)}</span></li>`).join("");
+    const blocks = d.blocks.map((b) => `<li><span class="when">${esc(tr(b.when))}</span><span>${esc(tr(b.text))}</span></li>`).join("");
     const opts = Array.isArray(d.options) && d.options.length
-      ? `<div class="day-options"><h4>Green options — pick one suggestion</h4>${d.options.map((o) => `<div class="opt-card"><div class="opt-name">${esc(o.name)}</div>${o.note ? `<p class="opt-note">${esc(o.note)}</p>` : ""}<ul class="opt-blocks">${o.blocks.map((b) => `<li><span class="when">${esc(b.when)}</span><span>${esc(b.text)}</span></li>`).join("")}</ul></div>`).join("")}</div>`
+      ? `<div class="day-options"><h4>${esc(tr("Green options — pick one suggestion"))}</h4>${d.options.map((o) => `<div class="opt-card"><div class="opt-name">${esc(tr(o.name))}</div>${o.note ? `<p class="opt-note">${esc(tr(o.note))}</p>` : ""}<ul class="opt-blocks">${o.blocks.map((b) => `<li><span class="when">${esc(tr(b.when))}</span><span>${esc(tr(b.text))}</span></li>`).join("")}</ul></div>`).join("")}</div>`
       : "";
-    return `<article class="day-card${optional ? " optional" : ""}" data-day="${d.n}" id="day-${d.n}" aria-labelledby="day-${d.n}-title"><div class="day-top"><span class="day-num${optional ? " optional" : ""}">Day ${d.n}${optional ? " · Optional" : ""}</span><span class="day-date">${esc(d.date)}</span></div><h3 id="day-${d.n}-title">${esc(d.title)}</h3><ul class="day-blocks">${blocks}</ul>${opts}<div class="day-notes"><div><b>Meals:</b> ${esc(d.mealsNote)}</div><div><b>Transport:</b> ${esc(d.transportNote)}</div></div><div class="day-foot"><div class="day-cost"><small>Day total · incl. fees &amp; reserve share</small>${money(totals[i])}</div><button type="button" class="day-btn" data-day="${d.n}" aria-label="Show ${esc(place.name)} on the map for Day ${d.n}">Show on map →</button></div></article>`;
+    return `<article class="day-card${optional ? " optional" : ""}" data-day="${d.n}" id="day-${d.n}" aria-labelledby="day-${d.n}-title"><div class="day-top"><span class="day-num${optional ? " optional" : ""}">${esc(tf("Day {n}", { n: d.n }))}${optional ? " · " + esc(tr("Optional")) : ""}</span><span class="day-date">${esc(tr(d.date))}</span></div><h3 id="day-${d.n}-title">${esc(tr(d.title))}</h3><ul class="day-blocks">${blocks}</ul>${opts}<div class="day-notes"><div><b>${esc(tr("Meals:"))}</b> ${esc(tr(d.mealsNote))}</div><div><b>${esc(tr("Transport:"))}</b> ${esc(tr(d.transportNote))}</div></div><div class="day-foot"><div class="day-cost"><small>${esc(tr("Day total · incl. fees & reserve share"))}</small>${money(totals[i])}</div><button type="button" class="day-btn" data-day="${d.n}" aria-label="${esc(tf("Show {place} on the map for Day {n}", { place: place.name, n: d.n }))}">${esc(tr("Show on map →"))}</button></div></article>`;
   }).join("");
-  return `<p class="panel-lead">All nine nights are in The Hague. Classes run Tue 7 – Fri 10 Sep at ISS; excursions go by train. Day totals include a pro-rata share of fees and reserve.</p><div class="itin-key"><span class="chip">Mandatory</span> The Hague · Amsterdam · Rotterdam <span class="chip optional">Optional</span> Leiden · Utrecht · alternatives</div>${cards}`;
+  return `<p class="panel-lead">${esc(tr("All nine nights are in The Hague. Classes run Tue 7 – Fri 10 Sep at ISS; excursions go by train. Day totals include a pro-rata share of fees and reserve."))}</p><div class="itin-key"><span class="chip">${esc(tr("Mandatory"))}</span> The Hague · Amsterdam · Rotterdam <span class="chip optional">${esc(tr("Optional"))}</span> ${esc(tr("Leiden · Utrecht · alternatives"))}</div>${cards}`;
 }
 
 function renderBudget() {
@@ -2047,28 +2439,32 @@ function renderBudget() {
   const maxCat = Math.max(...b.categories.map((c) => c.totalVnd), 1);
   const cats = b.categories.map((c, i) => {
     const pct = Math.max(6, Math.round((c.totalVnd / maxCat) * 100));
-    const items = c.items.map((it) => `<li><div><span class="it-label">${esc(it.label)}</span><span class="it-detail">${esc(it.detail)}</span></div><span class="it-amt">${money(it.amountVnd)}</span></li>`).join("");
-    return `<details class="budget-cat" data-cat="${esc(c.key)}"${i === 0 ? " open" : ""}><summary><span class="cat-top"><span>${esc(c.label)}</span><span class="amt">${money(c.totalVnd)}</span></span><span class="bar"><i style="width:${pct}%"></i></span></summary><ul class="budget-items">${items}</ul></details>`;
+    if (c.noBreakdown) {
+      return `<div class="budget-cat budget-cat-static" data-cat="${esc(c.key)}"><span class="cat-top"><span>${esc(tr(c.label))}</span><span class="amt">${money(c.totalVnd)}</span></span><span class="bar"><i style="width:${pct}%"></i></span></div>`;
+    }
+    const items = c.items.map((it) => `<li><div><span class="it-label">${esc(tr(it.label))}</span><span class="it-detail">${esc(tr(it.detail))}</span></div><span class="it-amt">${money(it.amountVnd)}</span></li>`).join("");
+    return `<details class="budget-cat" data-cat="${esc(c.key)}"${i === 0 ? " open" : ""}><summary><span class="cat-top"><span>${esc(tr(c.label))}</span><span class="amt">${money(c.totalVnd)}</span></span><span class="bar"><i style="width:${pct}%"></i></span></summary><ul class="budget-items">${items}</ul></details>`;
   }).join("");
   const totals = dayTotalsVnd();
-  const dayRows = TRIP.days.map((d, i) => `<tr class="day-total-row"><td>Day ${d.n}<span class="ddate">${esc(d.date)}</span></td><td>${esc(PLACE_BY_ID[d.placeId].name)}${d.optional ? ' <span class="opt-tag">optional</span>' : ""}</td><td>${money(totals[i])}</td></tr>`).join("");
-  const exclusions = b.exclusions.map((x) => `<li>${esc(x)}</li>`).join("");
-  const notes = b.notes.map((x) => `<li>${esc(x)}</li>`).join("");
+  const dayRows = TRIP.days.map((d, i) => `<tr class="day-total-row"><td>${esc(tf("Day {n}", { n: d.n }))}<span class="ddate">${esc(tr(d.date))}</span></td><td>${esc(PLACE_BY_ID[d.placeId].name)}${d.optional ? ' <span class="opt-tag">' + esc(tr("optional")) + "</span>" : ""}</td><td>${money(totals[i])}</td></tr>`).join("");
+  const exclusions = b.exclusions.map((x) => `<li>${esc(tr(x))}</li>`).join("");
+  const notes = b.notes.map((x) => `<li>${esc(tr(x))}</li>`).join("");
   const credits = TRIP.credits.map((c) => `<li><a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener">${esc(c.title)}</a><br>${esc(c.author)} · ${esc(c.license)}</li>`).join("");
-  return `<div class="budget-hero"><div class="k">Total budget · per student</div><div class="budget-total">${money(b.totalVnd)}</div><p>Ten days, nine nights in The Hague: flights, accommodation, meals, transport, tickets, visa and insurance, plus fees and a reserve. Budgeted (estimate) — not prepaid. UEB-SITE fees for the group leader are covered separately.</p></div><div class="budget-mini"><div class="mini-card"><span>Programme costs</span><strong>${money(b.directVnd)}</strong></div><div class="mini-card"><span>Fees &amp; reserve</span><strong>${money(b.topUpVnd)}</strong></div></div><div class="section-title">Where the money goes</div>${cats}<div class="section-title">Day by day</div><table class="budget-day-table"><thead><tr><th>Day</th><th>Where</th><th>Total</th></tr></thead><tbody>${dayRows}</tbody><tfoot><tr class="total-row"><td colspan="2">Total per student</td><td>${money(b.totalVnd)}</td></tr></tfoot></table><p class="budget-note">Each day includes its pro-rata share of fees and reserve.</p><div class="excl"><h4>Not in the total</h4><ul>${exclusions}</ul></div><div class="section-title">Good to know</div><ul class="budget-notes">${notes}</ul><p class="budget-note"><b>FX:</b> 1 EUR = ${vndFmt(TRIP.fx.EUR)} · 1 USD = ${vndFmt(TRIP.fx.USD)} · ${esc(TRIP.fx.asOf)} (${esc(TRIP.fx.note)}). Train fares are NS second-class 'from' prices.</p><details class="credits"><summary>Photo credits (${TRIP.credits.length})</summary><ul>${credits}</ul></details>`;
+  const fxNote = tf("FX: 1 EUR = {eur} · 1 USD = {usd} · {asOf} ({note}). Train fares are NS second-class 'from' prices.", { eur: vndFmt(TRIP.fx.EUR), usd: vndFmt(TRIP.fx.USD), asOf: TRIP.fx.asOf, note: tr(TRIP.fx.note) });
+  return `<div class="budget-hero"><div class="k">${esc(tr("Total budget · per student"))}</div><div class="budget-total">${money(b.totalVnd)}</div><p>${esc(tr("Ten days, nine nights in The Hague: flights, accommodation, meals, transport, tickets, visa and insurance, plus fees and a reserve. Budgeted (estimate) — not prepaid. UEB-SITE fees for the group leader are covered separately."))}</p></div><div class="budget-mini"><div class="mini-card"><span>${esc(tr("Programme costs"))}</span><strong>${money(b.directVnd)}</strong></div><div class="mini-card"><span>${esc(tr("Fees & reserve"))}</span><strong>${money(b.topUpVnd)}</strong></div></div><div class="section-title">${esc(tr("Where the money goes"))}</div>${cats}<div class="section-title">${esc(tr("Day by day"))}</div><table class="budget-day-table"><thead><tr><th>${esc(tr("Day"))}</th><th>${esc(tr("Where"))}</th><th>${esc(tr("Total"))}</th></tr></thead><tbody>${dayRows}</tbody><tfoot><tr class="total-row"><td colspan="2">${esc(tr("Total per student"))}</td><td>${money(b.totalVnd)}</td></tr></tfoot></table><p class="budget-note">${esc(tr("Each day includes its pro-rata share of fees and reserve."))}</p><div class="excl"><h4>${esc(tr("Not in the total"))}</h4><ul>${exclusions}</ul></div><div class="section-title">${esc(tr("Good to know"))}</div><ul class="budget-notes">${notes}</ul><p class="budget-note">${esc(fxNote)}</p><details class="credits"><summary>${esc(tf("Photo credits ({n})", { n: TRIP.credits.length }))}</summary><ul>${credits}</ul></details>`;
 }
 
 function renderAbout() {
   const s = TRIP.iss;
   const cr = TRIP.credits.find((c) => c.file === s.photoCreditFile);
-  const credit = cr ? `Photo: <a href="${esc(cr.sourceUrl)}" target="_blank" rel="noopener">${esc(cr.author)}</a> · ${esc(cr.license)} · Wikimedia Commons` : "";
-  const facts = s.quickFacts.map((f) => `<div class="about-fact"><span>${esc(f.label)}</span><strong>${esc(f.value)}</strong></div>`).join("");
-  const what = s.what.map((p) => `<p>${esc(p)}</p>`).join("");
-  const history = s.history.map((h) => `<li><span class="yr">${esc(h.year)}</span><p>${esc(h.text)}</p></li>`).join("");
-  const courses = s.curriculum.block1.courses.map((c) => `<div class="course"><b>${esc(c.name)}</b><span>${esc(c.detail)}</span></div>`).join("");
-  const programmes = s.programmes.map((p) => `<li>${esc(p)}</li>`).join("");
-  const sources = s.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("");
-  return `<div class="about-hero"><img src="${esc(s.photo)}" alt="${esc(s.photoCaption)} — International Institute of Social Studies, The Hague" onerror="this.closest('.about-hero').remove()"><div class="cap"><b>${esc(s.name)}</b><span>${esc(s.photoCaption)}</span></div></div><p class="about-credit">${credit}</p><div class="about-facts">${facts}</div><div class="about-card"><span class="about-kicker">Erasmus University Rotterdam</span><h3>What is ISS?</h3>${what}</div><div class="about-card"><h3>History</h3><ul class="timeline">${history}</ul></div><div class="about-card"><h3>Core curriculum</h3><p>${esc(s.curriculum.intro)}</p><div class="about-sub">${esc(s.curriculum.block1.title)}</div>${courses}<div class="about-sub">${esc(s.curriculum.blocks23.title)}</div><p>${esc(s.curriculum.blocks23.detail)}</p><div class="about-sub">${esc(s.curriculum.thesis.title)}</div><p>${esc(s.curriculum.thesis.detail)}</p><div class="about-focus">${esc(s.curriculum.focus)}</div></div><div class="about-card"><h3>Programmes at ISS</h3><ul class="about-list">${programmes}</ul><div class="about-sub">ISS on this study tour</div><p>${esc(s.tourNote)}</p></div><div class="about-card"><h3>Sources</h3><div class="about-src">${sources}</div></div>`;
+  const credit = cr ? `${esc(tr("Photo: "))}<a href="${esc(cr.sourceUrl)}" target="_blank" rel="noopener">${esc(cr.author)}</a> · ${esc(cr.license)}${esc(tr(" · Wikimedia Commons"))}` : "";
+  const facts = s.quickFacts.map((f) => `<div class="about-fact"><span>${esc(tr(f.label))}</span><strong>${esc(tr(f.value))}</strong></div>`).join("");
+  const what = s.what.map((p) => `<p>${esc(tr(p))}</p>`).join("");
+  const history = s.history.map((h) => `<li><span class="yr">${esc(tr(h.year))}</span><p>${esc(tr(h.text))}</p></li>`).join("");
+  const courses = s.curriculum.block1.courses.map((c) => `<div class="course"><b>${esc(tr(c.name))}</b><span>${esc(tr(c.detail))}</span></div>`).join("");
+  const programmes = s.programmes.map((p) => `<li>${esc(tr(p))}</li>`).join("");
+  const sources = s.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(tr(x.label))}</a>`).join("");
+  return `<div class="about-hero"><img src="${esc(s.photo)}" alt="${esc(tr(s.photoCaption))}" onerror="this.closest('.about-hero').remove()"><div class="cap"><b>${esc(tr(s.name))}</b><span>${esc(tr(s.photoCaption))}</span></div></div><p class="about-credit">${credit}</p><div class="about-facts">${facts}</div><div class="about-card"><span class="about-kicker">${esc(tr("Erasmus University Rotterdam"))}</span><h3>${esc(tr("What is ISS?"))}</h3>${what}</div><div class="about-card"><h3>${esc(tr("History"))}</h3><ul class="timeline">${history}</ul></div><div class="about-card"><h3>${esc(tr("Core curriculum"))}</h3><p>${esc(tr(s.curriculum.intro))}</p><div class="about-sub">${esc(tr(s.curriculum.block1.title))}</div>${courses}<div class="about-sub">${esc(tr(s.curriculum.blocks23.title))}</div><p>${esc(tr(s.curriculum.blocks23.detail))}</p><div class="about-sub">${esc(tr(s.curriculum.thesis.title))}</div><p>${esc(tr(s.curriculum.thesis.detail))}</p><div class="about-focus">${esc(tr(s.curriculum.focus))}</div></div><div class="about-card"><h3>${esc(tr("Programmes at ISS"))}</h3><ul class="about-list">${programmes}</ul><div class="about-sub">${esc(tr("ISS on this study tour"))}</div><p>${esc(tr(s.tourNote))}</p></div><div class="about-card"><h3>${esc(tr("Sources"))}</h3><div class="about-src">${sources}</div></div>`;
 }
 
 function renderPanelView(view) {
@@ -2087,12 +2483,10 @@ function wirePanel(body) {
   }));
 }
 
-const VIEW_BUTTONS = { itinerary: "view-itin", budget: "view-budget", about: "view-about" };
-
 function panelHeading() {
-  if (panelView === "itinerary") return { kicker: "6–15 Sep 2027 · 10 days", title: "Itinerary" };
-  if (panelView === "about") return { kicker: "Erasmus University Rotterdam", title: "About ISS" };
-  return { kicker: "Per student · " + currency, title: "Budget" };
+  if (panelView === "itinerary") return { kicker: tr("6–15 Sep 2027 · 10 days"), title: tr("Itinerary") };
+  if (panelView === "about") return { kicker: tr("Erasmus University Rotterdam"), title: tr("About ISS") };
+  return { kicker: tr("Per student") + " · " + currency, title: tr("Budget") };
 }
 
 function openPanel(view, opts = {}) {
@@ -2138,7 +2532,7 @@ function closePanel(opts = {}) {
 
 function updateTotalPill() {
   const pill = document.getElementById("total-pill");
-  if (pill) pill.innerHTML = `<span class="tp-kicker">Total budget</span><strong>${money(TRIP.budget.totalVnd)}</strong><span class="tp-unit">per student</span>`;
+  if (pill) pill.innerHTML = `<span class="tp-kicker">${esc(tr("Total budget"))}</span><strong>${money(TRIP.budget.totalVnd)}</strong><span class="tp-unit">${esc(tr("per student"))}</span>`;
 }
 
 function refreshOpenViews() {
@@ -2170,6 +2564,37 @@ function setCurrency(cur) {
   refreshOpenViews();
 }
 
+function applyChrome() {
+  document.documentElement.lang = lang === "VI" ? "vi" : "en";
+  document.title = lang === "VI" ? "Study Tour Hà Lan · 6–15/9/2027" : "Netherlands Study Trip · 6–15 Sep 2027";
+  document.getElementById("lang-en").setAttribute("aria-pressed", String(lang === "EN"));
+  document.getElementById("lang-vi").setAttribute("aria-pressed", String(lang === "VI"));
+  const skip = document.querySelector(".skip"); if (skip) skip.textContent = tr("Skip to trip controls");
+  const title = document.getElementById("title"); if (title) title.textContent = tr(TRIP.title);
+  const dates = document.getElementById("dates"); if (dates) dates.textContent = tr("6–15 Sep 2027 · 9 nights in The Hague");
+  document.getElementById("view-itin").textContent = tr("Itinerary");
+  document.getElementById("view-budget").textContent = tr("Budget");
+  document.getElementById("view-about").textContent = tr("About ISS");
+  const vs = document.querySelector(".view-switch"); if (vs) vs.setAttribute("aria-label", tr("Trip views"));
+  const cs = document.querySelector(".currency-switch"); if (cs) cs.setAttribute("aria-label", tr("Display currency"));
+  const ls = document.querySelector(".lang-switch"); if (ls) ls.setAttribute("aria-label", tr("Display language"));
+  const mp = document.getElementById("map"); if (mp) mp.setAttribute("aria-label", tr("Interactive map of the Netherlands study trip"));
+  const pn = document.getElementById("panel"); if (pn) pn.setAttribute("aria-label", tr("Trip details"));
+  const cl = document.getElementById("panel-close"); if (cl) cl.setAttribute("aria-label", tr("Close panel"));
+  const tp = document.getElementById("total-pill"); if (tp) tp.setAttribute("aria-label", tr("Open budget breakdown"));
+  updateTotalPill();
+}
+
+function setLanguage(next) {
+  if (next !== "EN" && next !== "VI") return;
+  lang = next;
+  applyChrome();
+  refreshLegend();
+  refreshOpenViews();
+  const m = document.getElementById("map");
+  if (m && m.classList.contains("map-fallback")) showMapFallback();
+}
+
 function initPanels() {
   const panel = document.getElementById("panel");
   const itin = document.getElementById("view-itin");
@@ -2188,6 +2613,8 @@ function initPanels() {
   });
   document.getElementById("cur-vnd").addEventListener("click", () => setCurrency("VND"));
   document.getElementById("cur-usd").addEventListener("click", () => setCurrency("USD"));
+  document.getElementById("lang-en").addEventListener("click", () => setLanguage("EN"));
+  document.getElementById("lang-vi").addEventListener("click", () => setLanguage("VI"));
   document.getElementById("panel-close").addEventListener("click", closePanel);
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
@@ -2207,15 +2634,11 @@ function showMapFallback() {
   if (!m) return;
   m.classList.add("map-fallback");
   m.removeAttribute("role");
-  m.innerHTML = `<div class="map-fallback-card"><span class="badge">Map unavailable</span><h2>The map couldn't load.</h2><p>It needs an internet connection for Leaflet and the map tiles. Your itinerary and <strong>${money(TRIP.budget.totalVnd)}</strong> per-student budget are still available from the buttons at the top.</p></div>`;
+  m.innerHTML = `<div class="map-fallback-card"><span class="badge">${esc(tr("Map unavailable"))}</span><h2>${esc(tr("The map couldn't load."))}</h2><p>${esc(tf("It needs an internet connection for Leaflet and the map tiles. Your itinerary and {amount} per-student budget are still available from the buttons at the top.", { amount: money(TRIP.budget.totalVnd) }))}</p></div>`;
 }
 
 function boot() {
-  const title = document.getElementById("title");
-  if (title) title.textContent = TRIP.title;
-  const dates = document.getElementById("dates");
-  if (dates) dates.textContent = "6–15 Sep 2027 · 9 nights in The Hague";
-  updateTotalPill();
+  applyChrome();
   syncBar();
   window.addEventListener("resize", syncBar);
   if (window.ResizeObserver) new ResizeObserver(syncBar).observe(document.getElementById("bar"));
@@ -2225,7 +2648,7 @@ function boot() {
   try { mountMap(); } catch (err) { console.error(err); showMapFallback(); }
 }
 
-window.__trip = { money, focusPlace, places: TRIP.places, setCurrency };
+window.__trip = { money, focusPlace, places: TRIP.places, setCurrency, setLanguage };
 boot();
 })();
 </script>

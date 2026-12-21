@@ -14,6 +14,7 @@ A standalone, student-facing interactive map, day-by-day itinerary, per-student 
 - **Arrival / departure:** Amsterdam Airport Schiphol on Days 1 and 10
 - **Package budget:** **76,956,808 ₫ per student** (≈ **$2,926** at the budget rate of 26,300 ₫/USD) — includes flights, accommodation, meals, transport, tickets, visa, insurance, fees and reserve. Group leader costs are covered separately as **UEB-SITE fees** and are not charged to students.
 - **Currency:** the app defaults to VND and has a VND / USD switch in the top bar. All prices, popups, day totals and budget rows update instantly.
+- **Language:** an EN / VI switch in the top bar translates the entire app into Vietnamese — interface chrome, map legend, popups, itinerary, budget, About ISS, notes and sources — and switches VND grouping to Vietnamese style (76.956.808 ₫).
 
 ## Day plan
 
@@ -43,8 +44,7 @@ Figures are **Budgeted (estimate)** from the 15 December 2026 programme budget (
 | Activities & tickets | Rijksmuseum €26.50; canal cruise €20; Kijk-Kubus €3.50; Gouda Cheese Experience €16; Kinderdijk €21 | 2,462,100 |
 | Visa & insurance | Schengen visa + service fee €130; travel insurance ~€35 | 4,669,500 |
 | **Programme costs** | | **46,681,300** |
-| Fees & contributions | Management, contributions & funds 20.25% + admissions & communications 10% of student revenue | 23,279,434 |
-| Programme reserve | 10% markup on total student-borne cost | 6,996,074 |
+| Fees & reserve | Merged into one combined figure; internal breakdown is not displayed in the app | 30,275,508 |
 | **Total per student** | | **76,956,808** |
 
 - **FX assumptions:** 1 EUR = 28,300 ₫ and 1 USD = 26,300 ₫ (the budget's planning rates).
@@ -59,7 +59,7 @@ Figures are **Budgeted (estimate)** from the 15 December 2026 programme budget (
 - **About ISS:** the third top-bar option next to Budget opens the same floating panel with ISS documentation: what the International Institute of Social Studies is (part of Erasmus University Rotterdam), a campus photo of Kortenaerkade 12, quick facts, a history timeline (1952 → today), the core MA in Development Studies curriculum (the three Block 1 courses, elective pathways, 20 EC thesis), ISS programmes, study-tour focus and official iss.nl sources. The `TRIP.iss` data object in `src/index.html` drives the panel.
 - **Photos:** 10 photos each for The Hague, Amsterdam and Rotterdam; 4 each for Leiden and Utrecht; 3 for Schiphol; plus the ISS campus photo (42 locally stored, credited Wikimedia Commons photos). City-card photos show 10 at a time.
 - **Itinerary:** ten day cards; the optional days (8 and 9) are green cards with green alternative option cards, each with Morning / Afternoon / Evening back in The Hague.
-- **Budget:** total hero, programme costs vs fees & reserve, category bars, expandable line items, the day-by-day table, exclusions, notes and photo credits. Use the **VND / USD** pill in the top bar to switch currency everywhere.
+- **Budget:** total hero, programme costs vs fees & reserve, category bars, expandable line items, the day-by-day table, exclusions, notes and photo credits. Fees & reserve appears as one combined flat row (30,275,508 ₫) without showing its internal breakdown. Use the **VND / USD** pill for currency and **EN / VI** for language.
 - **No internet?** The map needs Leaflet and map tiles from the internet. If Leaflet cannot load, the page shows a fallback and the itinerary/budget panels still work.
 
 ## Project structure
@@ -94,6 +94,7 @@ Open `src/index.html` and edit the `TRIP` object inside the `//==DATA-START==` �
 | Per-place map budget | `TRIP.places[].budgetVnd` and `transport.roundTripVnd` |
 | A photo | Add the file to `src/img/`, update `photos[]` and add a `credits[]` entry |
 | About ISS panel content | `TRIP.iss` (`quickFacts`, `what`, `history`, `curriculum`, `programmes`, `tourNote`, `sources`) |
+| Vietnamese translation | `VI` dictionary in the data block (key = English source string, value = Vietnamese); `check.mjs` verifies full coverage |
 | The trip dates | `startDate`, `endDate`, the day labels and the top-bar date string in `boot()` |
 
 After editing, run both checks and fix anything they report:
@@ -143,6 +144,6 @@ All photos are stored locally in `src/img/` and were downloaded from Wikimedia C
 - No hostel or neighbourhood has been chosen; the $30/night bed is an organiser-set allowance and may be tight for a September booking. Local directions are anchored on ISS and Den Haag Centraal/HS.
 - The ISS programme fee is treated as 0 ₫ in this package scenario (per the budget file); written confirmation from ISS/UEB is still required before approval.
 - Airfare is a September 2027 planning fare from Skyscanner; check the exact dates and lock a group fare early.
-- Fee rates (20.25% management/contributions, 10% admissions & communications, 10% reserve) come from the 15 Dec 2026 budget file and should be confirmed with Phòng KH-TC before submission.
+- Fees & reserve follow the 15 Dec 2026 budget file and should be confirmed with Phòng KH-TC before submission; the app displays only the combined amount.
 - All prices and opening hours are estimates checked on 15 December 2026 and can change. Book timed tickets (Rijksmuseum, canal cruise) ahead.
 - The map needs internet for Leaflet (cdnjs) and CARTO tiles.

@@ -166,6 +166,26 @@ async function testMap(b) {
   await b.click("#cur-vnd");
   assert(await b.waitFor("(document.getElementById('total-pill')?.textContent || '').includes('76,956,808')", 2000), "currency switch: switching back shows VND again");
 
+  // Language switch: translates the whole map experience to Vietnamese
+  assert((await b.evalJs("document.getElementById('lang-en')?.getAttribute('aria-pressed')")) === "true" && (await b.evalJs("document.getElementById('lang-vi')?.getAttribute('aria-pressed')")) === "false", "language switch: EN is selected by default");
+  assert(await b.click("#lang-vi"), "language switch: VI button exists");
+  assert(await b.waitFor("document.documentElement.lang === 'vi' && (document.getElementById('total-pill')?.textContent || '').includes('76.956.808 ₫')", 3000), "language switch: VI sets lang=vi and Vietnamese number formatting");
+  assert((await b.evalJs("document.getElementById('title')?.textContent")) === "Study Tour Hà Lan" && (await b.evalJs("document.title")).includes("Study Tour Hà Lan"), "language switch: page and top-bar title are translated");
+  assert((await b.evalJs("document.getElementById('dates')?.textContent")) === "6–15 tháng 9, 2027 · 9 đêm tại The Hague", "language switch: dates line is translated");
+  assert((await b.evalJs("document.getElementById('view-itin')?.textContent")) === "Hành trình" && (await b.evalJs("document.getElementById('view-budget')?.textContent")) === "Ngân sách" && (await b.evalJs("document.getElementById('view-about')?.textContent")) === "Về ISS", "language switch: view buttons become Hành trình / Ngân sách / Về ISS");
+  const legendVi = await b.evalJs("document.querySelector('.legend')?.textContent || ''");
+  assert(legendVi.includes("Cách đọc bản đồ") && legendVi.includes("Bắt buộc: The Hague, Amsterdam, Rotterdam") && legendVi.includes("Giá là ước tính"), "language switch: map legend is translated");
+  assert(await openMarker(b, ".mk-leiden", "leiden"), "language switch: Leiden marker still opens after switching to VI");
+  const leidenVi = await b.evalJs("document.querySelector('.leaflet-popup .pop[data-place=\"leiden\"]')?.textContent || ''");
+  assert(leidenVi.includes("TỰ CHỌN") && leidenVi.includes("NỬA NGÀY") && leidenVi.includes("Dự toán (ước tính)") && leidenVi.includes("Hoạt động") && leidenVi.includes("Cách di chuyển") && leidenVi.includes("Xem Ngày 8 →") && leidenVi.includes("277.340 ₫"), "language switch: city popup content is fully translated (badges, headings, estimate, button)");
+  assert(!/What you'll do|Budgeted \(estimate\)|See Day 8/.test(leidenVi), "language switch: no English popup labels remain in VI");
+  await b.evalJs("document.querySelector('.leaflet-popup-close-button')?.click()");
+  await b.sleep(150);
+  await b.click("#lang-en");
+  assert(await b.waitFor("document.documentElement.lang === 'en' && (document.getElementById('view-itin')?.textContent || '') === 'Itinerary' && (document.getElementById('total-pill')?.textContent || '').includes('76,956,808')", 3000), "language switch: switching back to EN restores English and comma formatting");
+  const legendEn = await b.evalJs("document.querySelector('.legend')?.textContent || ''");
+  assert(legendEn.includes("How to read the map") && legendEn.includes("Mandatory: The Hague, Amsterdam, Rotterdam"), "language switch: legend returns to English");
+
   assert((await b.evalJs("document.querySelectorAll('#map .stop.base').length")) === 1, "map: one home marker");
   assert((await b.evalJs("document.querySelectorAll('#map .stop.full').length")) === 3, "map: three full-day markers");
   assert((await b.evalJs("document.querySelectorAll('#map .stop.half').length")) === 1, "map: one half-day marker");
@@ -271,10 +291,13 @@ async function testPanels(b) {
   assert(await b.waitFor("document.getElementById('panel').classList.contains('open') && document.getElementById('panel-title').textContent === 'Budget'", 3000), "budget: panel switches to Budget");
   assert((await b.evalJs("document.querySelector('#panel-body .budget-total')?.textContent")) === "76,956,808 ₫", "budget: hero total is 76,956,808 ₫");
   const catAmounts = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-cat .amt')].map(e => e.textContent)");
-  const expectedCats = ["20,313,700 ₫", "7,101,000 ₫", "7,890,000 ₫", "4,245,000 ₫", "2,462,100 ₫", "4,669,500 ₫", "23,279,434 ₫", "6,996,074 ₫"];
-  assert(JSON.stringify(catAmounts) === JSON.stringify(expectedCats), `budget: category totals match the 15 Dec 2026 budget file (got ${catAmounts.join(",")})`);
+  const expectedCats = ["20,313,700 ₫", "7,101,000 ₫", "7,890,000 ₫", "4,245,000 ₫", "2,462,100 ₫", "4,669,500 ₫", "30,275,508 ₫"];
+  assert(JSON.stringify(catAmounts) === JSON.stringify(expectedCats), `budget: category totals match the merged 15 Dec 2026 budget file (got ${catAmounts.join(",")})`);
   const budgetText = await b.evalJs("document.getElementById('panel-body').textContent");
-  assert(budgetText.includes("not prepaid") && budgetText.includes("UEB-SITE fees") && budgetText.includes("Programme reserve") && budgetText.includes("Fees & reserve"), "budget: explains not prepaid, UEB-SITE fees and reserve");
+  assert(budgetText.includes("not prepaid") && budgetText.includes("UEB-SITE fees") && budgetText.includes("Fees & reserve"), "budget: explains not prepaid, UEB-SITE fees and fees & reserve");
+  const feesCat = JSON.parse(await b.evalJs("JSON.stringify((() => { const el = document.querySelector('#panel-body .budget-cat[data-cat=\"fees-reserve\"]'); return el ? { tag: el.tagName, items: el.querySelectorAll('.budget-items li').length, text: el.textContent, staticCard: el.classList.contains('budget-cat-static') } : null; })())"));
+  assert(feesCat && feesCat.staticCard && feesCat.tag !== "DETAILS" && feesCat.items === 0 && feesCat.text.includes("30,275,508 ₫") && feesCat.text.includes("Fees & reserve"), "budget: Fees & reserve is merged into one flat row with its total and no breakdown");
+  assert(!/20\.25%|10% of student revenue|markup|Admissions & communications|Programme reserve|Management, contributions/i.test(budgetText), "budget: management-fee and reserve breakdown is not disclosed");
   assert(!/1,081|\\$270/.test(budgetText) && !/international flights/i.test(budgetText), "budget: old USD ground-budget figures and flight exclusions are gone");
   const dayTotals = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-day-table tbody tr.day-total-row td:last-child')].map(e => Number(e.textContent.replace(/[^0-9]/g, '')))");
   assert(dayTotals.length === 10 && dayTotals.reduce((a, n) => a + n, 0) === 76956808, `budget: 10 day rows sum to 76,956,808 ₫ (got ${dayTotals.length} rows, sum ${dayTotals.reduce((a, n) => a + n, 0)})`);
@@ -284,7 +307,7 @@ async function testPanels(b) {
   await b.click("#cur-usd");
   assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '$2,926'", 3000), "currency switch: open budget hero converts to $2,926");
   const usdCats = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-cat .amt')].map(e => e.textContent)");
-  assert(JSON.stringify(usdCats) === JSON.stringify(["$772", "$270", "$300", "$161", "$94", "$178", "$885", "$266"]), `currency switch: category totals convert to USD (got ${usdCats.join(",")})`);
+  assert(JSON.stringify(usdCats) === JSON.stringify(["$772", "$270", "$300", "$161", "$94", "$178", "$1,151"]), `currency switch: category totals convert to USD (got ${usdCats.join(",")})`);
   assert((await b.evalJs("document.getElementById('panel-kicker')?.textContent")) === "Per student · USD", "currency switch: budget kicker shows USD");
   const usdRows = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-day-table tbody tr.day-total-row td:last-child')].map(e => e.textContent)");
   assert(usdRows.every((t) => t.startsWith("$")) && (await b.evalJs("document.querySelector('#panel-body .budget-day-table tfoot td:last-child')?.textContent")) === "$2,926", "currency switch: day table rows convert to USD and total stays $2,926");
@@ -319,6 +342,44 @@ async function testPanels(b) {
   assert(await b.waitFor("(document.getElementById('total-pill')?.textContent || '').includes('76,956,808')", 3000), "about: currency returns to VND");
   await b.click("#view-about");
   assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "about: clicking About ISS again closes the floating window");
+
+  // Full Vietnamese pass: itinerary, budget, merged fees row and About ISS
+  await b.click("#lang-vi");
+  assert(await b.waitFor("document.documentElement.lang === 'vi' && document.getElementById('view-itin').textContent === 'Hành trình'", 3000), "vi: switching language translates the top bar");
+  await b.click("#view-itin");
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open') && document.getElementById('panel-title').textContent === 'Hành trình'", 3000), "vi: itinerary panel opens in Vietnamese");
+  const viItin = await b.evalJs("document.getElementById('panel-body').textContent");
+  assert(viItin.includes("Cả chín đêm đều ở The Hague") && viItin.includes("Bắt buộc") && viItin.includes("Tự chọn"), "vi: itinerary lead and mandatory/optional key are translated");
+  const viDay1 = await b.evalJs("document.querySelector('#panel-body .day-card[data-day=\"1\"]')?.textContent || ''");
+  assert(viDay1.includes("Ngày 1") && viDay1.includes("T2, 6/9") && viDay1.includes("Hạ cánh tại Schiphol") && viDay1.includes("Ăn uống:") && viDay1.includes("Xem trên bản đồ →") && viDay1.includes("Tổng ngày · gồm phần phí & dự phòng"), "vi: Day 1 card is fully translated");
+  const viDay8 = await b.evalJs("document.querySelector('#panel-body .day-card[data-day=\"8\"]')?.textContent || ''");
+  assert(viDay8.includes("Ngày 8 · Tự chọn") && viDay8.includes("Chuyến đi trong ngày tự chọn") && viDay8.includes("Lựa chọn màu xanh") && viDay8.includes("Gouda + Kinderdijk") && viDay8.includes("Buổi tối trở về The Hague"), "vi: optional Day 8 and its green alternatives are translated");
+  assert(!/Day 1|Meals:|Show on map|Optional day trip/.test(viItin), "vi: no English itinerary labels remain");
+  await b.click("#view-budget");
+  assert(await b.waitFor("document.getElementById('panel-title').textContent === 'Ngân sách' && document.getElementById('panel-kicker').textContent === 'Mỗi sinh viên · VND'", 3000), "vi: budget panel opens in Vietnamese");
+  assert((await b.evalJs("document.querySelector('#panel-body .budget-total')?.textContent")) === "76.956.808 ₫", "vi: budget hero uses Vietnamese number formatting");
+  const viBudget = await b.evalJs("document.getElementById('panel-body').textContent");
+  assert(viBudget.includes("Tổng ngân sách · mỗi sinh viên") && viBudget.includes("Chi phí chương trình") && viBudget.includes("Các khoản chi") && viBudget.includes("Theo từng ngày") && viBudget.includes("Phí & dự phòng") && viBudget.includes("Không tính trong tổng") && viBudget.includes("Nguồn ảnh (42)"), "vi: budget panel headings, categories, notes and credits label are translated");
+  assert(viBudget.includes("Vé máy bay khứ hồi Hà Nội ⇄ Amsterdam") && viBudget.includes("Giường hostel ở The Hague") && viBudget.includes("Thị thực Schengen (loại C) + phí dịch vụ"), "vi: budget line items are translated");
+  const viFees = JSON.parse(await b.evalJs("JSON.stringify((() => { const el = document.querySelector('#panel-body .budget-cat[data-cat=\"fees-reserve\"]'); return el ? { staticCard: el.classList.contains('budget-cat-static'), items: el.querySelectorAll('.budget-items li').length, text: el.textContent } : null; })())"));
+  assert(viFees && viFees.staticCard && viFees.items === 0 && viFees.text.includes("Phí & dự phòng") && viFees.text.includes("30.275.508 ₫"), "vi: Fees & reserve is one merged flat row with total and no breakdown");
+  assert(!/Where the money goes|Programme costs|Day by day|Photo credits|Fees & reserve/.test(viBudget), "vi: no English budget labels remain");
+  assert(!/20\.25%|10% of student revenue|markup|Admissions & communications|Programme reserve|Management, contributions/i.test(viBudget), "vi: fee and reserve breakdown is not disclosed in Vietnamese either");
+  await b.click("#cur-usd");
+  assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '$2,926' && document.getElementById('panel-kicker').textContent === 'Mỗi sinh viên · USD'", 3000), "vi: USD currency switch still works in Vietnamese");
+  await b.click("#cur-vnd");
+  assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '76.956.808 ₫' && document.getElementById('panel-kicker').textContent === 'Mỗi sinh viên · VND'", 3000), "vi: VND currency switch restores Vietnamese formatting");
+  await b.click("#view-about");
+  assert(await b.waitFor("document.getElementById('panel-title').textContent === 'Về ISS' && document.getElementById('panel-kicker').textContent === 'Đại học Erasmus Rotterdam'", 3000), "vi: About ISS panel opens in Vietnamese");
+  const viAbout = await b.evalJs("document.getElementById('panel-body').textContent");
+  assert(viAbout.includes("Viện Nghiên cứu Khoa học Xã hội Quốc tế (ISS)") && viAbout.includes("ISS là gì?") && viAbout.includes("Lịch sử") && viAbout.includes("Chương trình học cốt lõi") && viAbout.includes("Nguồn tham khảo") && viAbout.includes("Ảnh: "), "vi: About ISS headings and labels are translated");
+  assert(viAbout.includes("Lịch sử và Lý thuyết Phát triển") && viAbout.includes("Những Thách thức Lớn và Chuyển đổi Xã hội") && viAbout.includes("Nghiên cứu Phát triển") && viAbout.includes("Luận văn · 20 EC") && viAbout.includes("Năm 1952") === false, "vi: About ISS curriculum is translated");
+  assert(viAbout.includes("Được thành lập với tên Viện Nghiên cứu Khoa học Xã hội Quốc tế") && viAbout.includes("Đại học Erasmus Rotterdam từ ngày 1/7/2009"), "vi: About ISS history and facts are translated");
+  assert(!/What is ISS|Core curriculum|Programmes at ISS|Sources/.test(viAbout), "vi: no English About ISS labels remain");
+  await b.click("#view-about");
+  assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "vi: About ISS closes");
+  await b.click("#lang-en");
+  assert(await b.waitFor("document.documentElement.lang === 'en' && document.getElementById('view-itin').textContent === 'Itinerary'", 3000), "language switch: returns to English before the remaining flows");
 
   // Itinerary again, Show on map on Day 8
   await b.click("#view-itin");
@@ -399,7 +460,7 @@ async function testMobile(b) {
 
   const tap = await b.evalJs(`JSON.stringify((() => {
     const r = s => { const el = document.querySelector(s); if (!el) return null; const b = el.getBoundingClientRect(); return {w:b.width,h:b.height}; };
-    return {view:r('#view-itin'), about:r('#view-about'), total:r('#total-pill'), close:r('#panel-close'), legend:r('#legend-box .legend-toggle'), cur:r('#cur-usd')};
+    return {view:r('#view-itin'), about:r('#view-about'), total:r('#total-pill'), close:r('#panel-close'), legend:r('#legend-box .legend-toggle'), cur:r('#cur-usd'), lang:r('#lang-vi')};
   })())`);
   const tr = JSON.parse(tap);
   assert(tr.view && tr.view.h >= 40, `mobile: Itinerary button is at least 40px tall (got ${tr.view?.h})`);
@@ -408,6 +469,7 @@ async function testMobile(b) {
   assert(tr.close && tr.close.w >= 40 && tr.close.h >= 40, `mobile: panel close button is at least 40px square (got ${tr.close?.w}x${tr.close?.h})`);
   assert(tr.legend && tr.legend.h >= 36, `mobile: legend toggle is tappable (got ${tr.legend?.h}px tall)`);
   assert(tr.cur && tr.cur.w >= 36 && tr.cur.h >= 36, `mobile: currency button is a usable tap target (got ${tr.cur?.w}x${tr.cur?.h})`);
+  assert(tr.lang && tr.lang.w >= 36 && tr.lang.h >= 36, `mobile: language button is a usable tap target (got ${tr.lang?.w}x${tr.lang?.h})`);
 
   // Currency switch works on a phone
   await b.click("#cur-usd");
@@ -452,6 +514,21 @@ async function testMobile(b) {
   await b.click("#panel-close");
   assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "mobile: close button dismisses the About ISS sheet");
   await b.sleep(400);
+
+  // Vietnamese mode on a phone
+  await b.click("#lang-vi");
+  assert(await b.waitFor("document.documentElement.lang === 'vi' && document.getElementById('view-budget').textContent === 'Ngân sách' && (document.getElementById('total-pill')?.textContent || '').includes('76.956.808 ₫')", 3000), "mobile vi: top bar and total translate to Vietnamese");
+  assert((await b.evalJs("[...document.querySelectorAll('#bar .pill')].every(el => { const r = el.getBoundingClientRect(); return r.left >= -1 && r.right <= 391 && r.width > 0; })")) === true, "mobile vi: every top-bar pill still stays inside the 390px viewport");
+  await b.click("#view-budget");
+  assert(await b.waitFor("document.getElementById('panel-title').textContent === 'Ngân sách' && document.querySelector('#panel-body .budget-total')?.textContent === '76.956.808 ₫'", 3000), "mobile vi: budget opens in Vietnamese");
+  const mFees = JSON.parse(await b.evalJs("JSON.stringify((() => { const el = document.querySelector('#panel-body .budget-cat[data-cat=\"fees-reserve\"]'); return el ? { staticCard: el.classList.contains('budget-cat-static'), items: el.querySelectorAll('.budget-items li').length, text: el.textContent } : null; })())"));
+  assert(mFees && mFees.staticCard && mFees.items === 0 && mFees.text.includes("30.275.508 ₫"), "mobile vi: merged Fees & reserve row has no breakdown");
+  assert((await b.evalJs("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")) <= 390, "mobile vi: no horizontal overflow with the Vietnamese budget panel open");
+  await b.click("#panel-close");
+  assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "mobile vi: budget panel closes");
+  await b.click("#lang-en");
+  assert(await b.waitFor("document.documentElement.lang === 'en' && document.getElementById('view-budget').textContent === 'Budget'", 3000), "mobile vi: switching back to English works");
+  await b.sleep(300);
 
   // Leiden popup & carousel on a phone
   assert(await openMarker(b, ".mk-leiden", "leiden"), "mobile: Leiden marker opens its card");
