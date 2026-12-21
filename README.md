@@ -13,8 +13,7 @@ A standalone, student-facing interactive map, day-by-day itinerary, per-student 
 - **Optional excursions (green):** Day 8 — Leiden half-day **or** Gouda + Kinderdijk; Day 9 — Utrecht, Delft **or** a free day in The Hague. Every option returns to The Hague in the evening.
 - **Arrival / departure:** Amsterdam Airport Schiphol on Days 1 and 10
 - **Package budget:** **76,956,808 ₫ per student** (≈ **$2,926** at the budget rate of 26,300 ₫/USD) — includes flights, accommodation, meals, transport, tickets, visa, insurance, fees and reserve. Group leader costs are covered separately as **UEB-SITE fees** and are not charged to students.
-- **Currency:** the app defaults to VND and has a VND / USD switch in the top bar. All prices, popups, day totals and budget rows update instantly.
-- **Language:** an EN / VI switch in the top bar translates the entire app into Vietnamese — interface chrome, map legend, popups, itinerary, budget, About ISS, notes and sources — and switches VND grouping to Vietnamese style (76.956.808 ₫).
+- **Language & currency:** an **EN / VI** switch in the top bar translates the entire app — interface chrome, map legend, popups, itinerary, budget, About ISS, notes and sources. Currency follows the language automatically: **English shows USD** (`$2,926 per student`) and **Vietnamese shows VND** (`76.956.808 ₫`). There is no separate currency toggle.
 
 ## Day plan
 
@@ -59,7 +58,7 @@ Figures are **Budgeted (estimate)** from the 15 December 2026 programme budget (
 - **About ISS:** the third top-bar option next to Budget opens the same floating panel with ISS documentation: what the International Institute of Social Studies is (part of Erasmus University Rotterdam), a campus photo of Kortenaerkade 12, quick facts, a history timeline (1952 → today), the core MA in Development Studies curriculum (the three Block 1 courses, elective pathways, 20 EC thesis), ISS programmes, study-tour focus and official iss.nl sources. The `TRIP.iss` data object in `src/index.html` drives the panel.
 - **Photos:** 10 photos each for The Hague, Amsterdam and Rotterdam; 4 each for Leiden and Utrecht; 3 for Schiphol; plus the ISS campus photo (42 locally stored, credited Wikimedia Commons photos). City-card photos show 10 at a time.
 - **Itinerary:** ten day cards; the optional days (8 and 9) are green cards with green alternative option cards, each with Morning / Afternoon / Evening back in The Hague.
-- **Budget:** total hero, programme costs vs fees & reserve, category bars, expandable line items, the day-by-day table, exclusions, notes and photo credits. Fees & reserve appears as one combined flat row (30,275,508 ₫) without showing its internal breakdown. Use the **VND / USD** pill for currency and **EN / VI** for language.
+- **Budget:** total hero, programme costs vs fees & reserve, category bars, expandable line items, the day-by-day table, exclusions, notes and photo credits. Fees & reserve appears as one combined flat row (30,275,508 ₫ / $1,151) without showing its internal breakdown. Use **EN / VI** in the top bar; the currency switches with the language (EN → USD, VI → VND).
 - **No internet?** The map needs Leaflet and map tiles from the internet. If Leaflet cannot load, the page shows a fallback and the itinerary/budget panels still work.
 
 ## Project structure

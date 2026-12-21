@@ -40,7 +40,7 @@ body.panel-open #bar{z-index:1400}
 .view-btn:hover{background:#f3eee6}
 .view-btn:active{transform:translateY(1px)}
 .view-btn[aria-pressed="true"]{background:var(--ink);color:#fff}
-.currency-switch,.lang-switch{display:flex;gap:2px;padding:4px;min-height:48px;align-items:center}
+.lang-switch{display:flex;gap:2px;padding:4px;min-height:48px;align-items:center}
 .cur-btn{border:0;background:transparent;color:var(--ink);font-size:12.5px;font-weight:700;padding:9px 11px;border-radius:11px;cursor:pointer;transition:background .16s ease,color .16s ease;white-space:nowrap;min-width:46px}
 .cur-btn:hover{background:#f3eee6}
 .cur-btn[aria-pressed="true"]{background:var(--green);color:#fff}
@@ -257,10 +257,10 @@ body.panel-open #bar{z-index:1400}
 .credits a{color:var(--orange-dark);text-decoration:underline;text-underline-offset:2px}
 @media (max-width:760px){
  #bar{top:8px;left:8px;right:8px;gap:6px}
- .brand-pill{flex:1 1 100%;min-height:46px;padding:8px 12px}
+ .brand-pill{flex:1 1 100%;min-height:46px;padding:8px 112px 8px 12px}
  #title{font-size:16px}
  .bar-sub{font-size:10.5px;white-space:normal}
- .currency-switch,.lang-switch{min-height:44px;padding:3px}
+ .lang-switch{position:absolute;top:0;right:0;min-height:46px;padding:3px;z-index:2}
  .cur-btn{min-width:40px;padding:7px 9px;min-height:38px;font-size:12px}
  .view-switch{flex:1 1 auto;min-height:46px;padding:3px}
  .view-btn{flex:1;padding:8px 7px;min-height:40px;font-size:11.5px}
@@ -303,10 +303,6 @@ body.panel-open #bar{z-index:1400}
     <button type="button" id="view-about" class="view-btn" aria-pressed="false" aria-controls="panel">About ISS</button>
   </div>
   <button type="button" class="pill total-pill" id="total-pill" aria-label="Open budget breakdown"></button>
-  <div class="pill currency-switch" role="group" aria-label="Display currency">
-    <button type="button" id="cur-vnd" class="cur-btn" aria-pressed="true">VND</button>
-    <button type="button" id="cur-usd" class="cur-btn" aria-pressed="false">USD</button>
-  </div>
   <div class="pill lang-switch" role="group" aria-label="Display language">
     <button type="button" id="lang-en" class="cur-btn" aria-pressed="true" lang="en">EN</button>
     <button type="button" id="lang-vi" class="cur-btn" aria-pressed="false" lang="vi">VI</button>
@@ -2182,7 +2178,6 @@ const TRIP={
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-let currency = "VND";
 let lang = "EN";
 const tr = (s) => (lang === "VI" ? (typeof VI !== "undefined" && Object.prototype.hasOwnProperty.call(VI, s) ? VI[s] : s) : s);
 const tf = (s, vars) => {
@@ -2192,9 +2187,9 @@ const tf = (s, vars) => {
 };
 const vndFmt = (v) => Math.round(Number(v) || 0).toLocaleString(lang === "VI" ? "vi-VN" : "en-US") + " ₫";
 const usdFmt = (v) => "$" + Math.round((Number(v) || 0) / TRIP.fx.USD).toLocaleString("en-US");
-const money = (v) => (currency === "VND" ? vndFmt(v) : usdFmt(v));
+const money = (v) => (lang === "VI" ? vndFmt(v) : usdFmt(v));
 const moneyExact = (v) => {
-  if (currency === "VND") return vndFmt(v);
+  if (lang === "VI") return vndFmt(v);
   const n = (Number(v) || 0) / TRIP.fx.USD;
   return "$" + n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 };
@@ -2223,6 +2218,14 @@ function dayTotalsVnd() {
   const diff = b.totalVnd - totals.reduce((a, n) => a + n, 0);
   totals[totals.length - 1] += diff;
   return totals;
+}
+function dayTotalsDisplay() {
+  const totals = dayTotalsVnd();
+  if (lang === "VI") return totals.map((v) => vndFmt(v));
+  const usd = totals.map((v) => Math.round(v / TRIP.fx.USD));
+  const diff = Math.round(TRIP.budget.totalVnd / TRIP.fx.USD) - usd.reduce((a, n) => a + n, 0);
+  usd[usd.length - 1] += diff;
+  return usd.map((n) => "$" + n.toLocaleString("en-US"));
 }
 function popupOpts() {
   return {
@@ -2421,7 +2424,7 @@ function focusPlace(id, open = true) {
 }
 
 function renderItinerary() {
-  const totals = dayTotalsVnd();
+  const totals = dayTotalsDisplay();
   const cards = TRIP.days.map((d, i) => {
     const place = PLACE_BY_ID[d.placeId];
     const optional = !!d.optional;
@@ -2429,7 +2432,7 @@ function renderItinerary() {
     const opts = Array.isArray(d.options) && d.options.length
       ? `<div class="day-options"><h4>${esc(tr("Green options — pick one suggestion"))}</h4>${d.options.map((o) => `<div class="opt-card"><div class="opt-name">${esc(tr(o.name))}</div>${o.note ? `<p class="opt-note">${esc(tr(o.note))}</p>` : ""}<ul class="opt-blocks">${o.blocks.map((b) => `<li><span class="when">${esc(tr(b.when))}</span><span>${esc(tr(b.text))}</span></li>`).join("")}</ul></div>`).join("")}</div>`
       : "";
-    return `<article class="day-card${optional ? " optional" : ""}" data-day="${d.n}" id="day-${d.n}" aria-labelledby="day-${d.n}-title"><div class="day-top"><span class="day-num${optional ? " optional" : ""}">${esc(tf("Day {n}", { n: d.n }))}${optional ? " · " + esc(tr("Optional")) : ""}</span><span class="day-date">${esc(tr(d.date))}</span></div><h3 id="day-${d.n}-title">${esc(tr(d.title))}</h3><ul class="day-blocks">${blocks}</ul>${opts}<div class="day-notes"><div><b>${esc(tr("Meals:"))}</b> ${esc(tr(d.mealsNote))}</div><div><b>${esc(tr("Transport:"))}</b> ${esc(tr(d.transportNote))}</div></div><div class="day-foot"><div class="day-cost"><small>${esc(tr("Day total · incl. fees & reserve share"))}</small>${money(totals[i])}</div><button type="button" class="day-btn" data-day="${d.n}" aria-label="${esc(tf("Show {place} on the map for Day {n}", { place: place.name, n: d.n }))}">${esc(tr("Show on map →"))}</button></div></article>`;
+    return `<article class="day-card${optional ? " optional" : ""}" data-day="${d.n}" id="day-${d.n}" aria-labelledby="day-${d.n}-title"><div class="day-top"><span class="day-num${optional ? " optional" : ""}">${esc(tf("Day {n}", { n: d.n }))}${optional ? " · " + esc(tr("Optional")) : ""}</span><span class="day-date">${esc(tr(d.date))}</span></div><h3 id="day-${d.n}-title">${esc(tr(d.title))}</h3><ul class="day-blocks">${blocks}</ul>${opts}<div class="day-notes"><div><b>${esc(tr("Meals:"))}</b> ${esc(tr(d.mealsNote))}</div><div><b>${esc(tr("Transport:"))}</b> ${esc(tr(d.transportNote))}</div></div><div class="day-foot"><div class="day-cost"><small>${esc(tr("Day total · incl. fees & reserve share"))}</small>${totals[i]}</div><button type="button" class="day-btn" data-day="${d.n}" aria-label="${esc(tf("Show {place} on the map for Day {n}", { place: place.name, n: d.n }))}">${esc(tr("Show on map →"))}</button></div></article>`;
   }).join("");
   return `<p class="panel-lead">${esc(tr("All nine nights are in The Hague. Classes run Tue 7 – Fri 10 Sep at ISS; excursions go by train. Day totals include a pro-rata share of fees and reserve."))}</p><div class="itin-key"><span class="chip">${esc(tr("Mandatory"))}</span> The Hague · Amsterdam · Rotterdam <span class="chip optional">${esc(tr("Optional"))}</span> ${esc(tr("Leiden · Utrecht · alternatives"))}</div>${cards}`;
 }
@@ -2445,8 +2448,8 @@ function renderBudget() {
     const items = c.items.map((it) => `<li><div><span class="it-label">${esc(tr(it.label))}</span><span class="it-detail">${esc(tr(it.detail))}</span></div><span class="it-amt">${money(it.amountVnd)}</span></li>`).join("");
     return `<details class="budget-cat" data-cat="${esc(c.key)}"${i === 0 ? " open" : ""}><summary><span class="cat-top"><span>${esc(tr(c.label))}</span><span class="amt">${money(c.totalVnd)}</span></span><span class="bar"><i style="width:${pct}%"></i></span></summary><ul class="budget-items">${items}</ul></details>`;
   }).join("");
-  const totals = dayTotalsVnd();
-  const dayRows = TRIP.days.map((d, i) => `<tr class="day-total-row"><td>${esc(tf("Day {n}", { n: d.n }))}<span class="ddate">${esc(tr(d.date))}</span></td><td>${esc(PLACE_BY_ID[d.placeId].name)}${d.optional ? ' <span class="opt-tag">' + esc(tr("optional")) + "</span>" : ""}</td><td>${money(totals[i])}</td></tr>`).join("");
+  const totals = dayTotalsDisplay();
+  const dayRows = TRIP.days.map((d, i) => `<tr class="day-total-row"><td>${esc(tf("Day {n}", { n: d.n }))}<span class="ddate">${esc(tr(d.date))}</span></td><td>${esc(PLACE_BY_ID[d.placeId].name)}${d.optional ? ' <span class="opt-tag">' + esc(tr("optional")) + "</span>" : ""}</td><td>${totals[i]}</td></tr>`).join("");
   const exclusions = b.exclusions.map((x) => `<li>${esc(tr(x))}</li>`).join("");
   const notes = b.notes.map((x) => `<li>${esc(tr(x))}</li>`).join("");
   const credits = TRIP.credits.map((c) => `<li><a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener">${esc(c.title)}</a><br>${esc(c.author)} · ${esc(c.license)}</li>`).join("");
@@ -2486,7 +2489,7 @@ function wirePanel(body) {
 function panelHeading() {
   if (panelView === "itinerary") return { kicker: tr("6–15 Sep 2027 · 10 days"), title: tr("Itinerary") };
   if (panelView === "about") return { kicker: tr("Erasmus University Rotterdam"), title: tr("About ISS") };
-  return { kicker: tr("Per student") + " · " + currency, title: tr("Budget") };
+  return { kicker: tr("Per student") + " · " + (lang === "VI" ? "VND" : "USD"), title: tr("Budget") };
 }
 
 function openPanel(view, opts = {}) {
@@ -2555,15 +2558,6 @@ function refreshOpenViews() {
   }
 }
 
-function setCurrency(cur) {
-  if (cur !== "VND" && cur !== "USD") return;
-  currency = cur;
-  document.getElementById("cur-vnd").setAttribute("aria-pressed", String(cur === "VND"));
-  document.getElementById("cur-usd").setAttribute("aria-pressed", String(cur === "USD"));
-  updateTotalPill();
-  refreshOpenViews();
-}
-
 function applyChrome() {
   document.documentElement.lang = lang === "VI" ? "vi" : "en";
   document.title = lang === "VI" ? "Study Tour Hà Lan · 6–15/9/2027" : "Netherlands Study Trip · 6–15 Sep 2027";
@@ -2576,7 +2570,6 @@ function applyChrome() {
   document.getElementById("view-budget").textContent = tr("Budget");
   document.getElementById("view-about").textContent = tr("About ISS");
   const vs = document.querySelector(".view-switch"); if (vs) vs.setAttribute("aria-label", tr("Trip views"));
-  const cs = document.querySelector(".currency-switch"); if (cs) cs.setAttribute("aria-label", tr("Display currency"));
   const ls = document.querySelector(".lang-switch"); if (ls) ls.setAttribute("aria-label", tr("Display language"));
   const mp = document.getElementById("map"); if (mp) mp.setAttribute("aria-label", tr("Interactive map of the Netherlands study trip"));
   const pn = document.getElementById("panel"); if (pn) pn.setAttribute("aria-label", tr("Trip details"));
@@ -2611,8 +2604,6 @@ function initPanels() {
     if (panelView === "budget" && panel.classList.contains("open")) return;
     openPanel("budget");
   });
-  document.getElementById("cur-vnd").addEventListener("click", () => setCurrency("VND"));
-  document.getElementById("cur-usd").addEventListener("click", () => setCurrency("USD"));
   document.getElementById("lang-en").addEventListener("click", () => setLanguage("EN"));
   document.getElementById("lang-vi").addEventListener("click", () => setLanguage("VI"));
   document.getElementById("panel-close").addEventListener("click", closePanel);
@@ -2648,7 +2639,7 @@ function boot() {
   try { mountMap(); } catch (err) { console.error(err); showMapFallback(); }
 }
 
-window.__trip = { money, focusPlace, places: TRIP.places, setCurrency, setLanguage };
+window.__trip = { money, focusPlace, places: TRIP.places, setLanguage };
 boot();
 })();
 </script>

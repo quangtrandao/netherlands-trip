@@ -364,7 +364,8 @@ for (const [di, d] of days.entries()) {
     if (/\$\d/.test(s)) fail(`TRIP.days[${di}] must not hard-code USD amounts ("${String(s).slice(0, 70)}")`);
   }
 }
-if (!/currency-switch/.test(outsideData) || !/setCurrency/.test(outsideData)) fail("renderer must include the VND/USD currency switch");
+if (/currency-switch|setCurrency|cur-vnd|cur-usd/.test(outsideData)) fail("currency switch must be removed — currency follows the EN/VI language toggle");
+if (!/const money = \(v\) => \(lang === "VI" \? vndFmt\(v\) : usdFmt\(v\)\)/.test(outsideData)) fail("currency must follow language: EN → USD, VI → VND");
 if (!/day-card\$\{optional \? " optional" : ""\}/.test(outsideData) && !/optional/.test(outsideData)) fail("renderer must style optional days/options in green");
 if (!/id="view-about"/.test(outsideData) || !/renderAbout/.test(outsideData)) fail("renderer must include the About ISS view and panel");
 if (!/id="lang-vi"/.test(outsideData) || !/setLanguage/.test(outsideData)) fail("renderer must include the EN/VI language switch");
