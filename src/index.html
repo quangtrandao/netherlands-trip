@@ -174,6 +174,37 @@ body.panel-open #bar{z-index:1400}
 .opt-blocks li{display:grid;grid-template-columns:70px 1fr;gap:8px;font-size:11.5px;line-height:1.4}
 .opt-blocks .when{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--green-dark);padding-top:2px}
 .opt-tag{display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);vertical-align:1px}
+.about-hero{position:relative;border-radius:18px;overflow:hidden;background:#17212b;margin-bottom:8px;box-shadow:0 8px 24px rgba(23,33,43,.12)}
+.about-hero img{display:block;width:100%;height:220px;object-fit:cover}
+.about-hero .cap{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 11px;background:linear-gradient(180deg,rgba(13,22,32,0),rgba(13,22,32,.84));color:#fff}
+.about-hero .cap b{display:block;font-family:var(--font-display);font-size:19px;line-height:1.1;letter-spacing:-.2px}
+.about-hero .cap span{display:block;font-size:10.5px;opacity:.86;margin-top:3px}
+.about-credit{font-size:10px;color:var(--muted);margin:0 0 12px;line-height:1.4}
+.about-credit a,.about-src a{color:var(--orange-dark);text-decoration:underline;text-underline-offset:2px}
+.about-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.about-fact{background:#fff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+.about-fact span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.about-fact strong{font-size:12px;font-weight:600;line-height:1.38;display:block}
+.about-card{border:1px solid var(--line);border-radius:16px;background:#fff;padding:14px;margin-bottom:12px}
+.about-card h3{font-family:var(--font-display);font-size:19px;line-height:1.15;letter-spacing:-.2px;margin:0 0 8px}
+.about-card p{font-size:12.5px;line-height:1.5;color:#2b3742;margin:0 0 8px}
+.about-card p:last-child{margin-bottom:0}
+.about-kicker{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--orange-dark);background:var(--orange-soft);border-radius:999px;padding:3px 8px;margin-bottom:6px}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:9px 0;border-top:1px dashed var(--line)}
+.timeline li:first-child{border-top:0;padding-top:0}
+.timeline .yr{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--orange-dark);line-height:1.25}
+.timeline p{margin:0;font-size:12px;line-height:1.46}
+.course{border:1px solid var(--line);border-radius:12px;background:#fbf8f3;padding:9px 10px;margin-top:7px}
+.course b{display:block;font-size:12.5px;line-height:1.35;margin-bottom:2px}
+.course span{display:block;font-size:11px;line-height:1.42;color:var(--muted)}
+.about-sub{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
+.about-list{margin:6px 0 0;padding-left:16px;font-size:12px;line-height:1.48}
+.about-list li{margin-bottom:4px}
+.about-focus{margin-top:10px;border:1px solid var(--green-line);background:var(--green-soft);border-radius:12px;padding:10px 11px;font-size:11.5px;line-height:1.46;color:#23402c}
+.about-focus b{color:var(--green-dark)}
+.about-src{display:grid;gap:5px;margin:6px 0 0;font-size:11.5px;line-height:1.4}
+@media (max-width:760px){.about-hero img{height:190px}.about-facts{grid-template-columns:1fr}}
 .budget-hero{background:linear-gradient(145deg,#17212b,#26333f);color:#fff;border-radius:18px;padding:18px 18px 16px;margin-bottom:16px;position:relative;overflow:hidden}
 .budget-hero::after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(232,89,12,.55),rgba(232,89,12,0) 70%);pointer-events:none}
 .budget-hero .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.65;font-weight:700}
@@ -231,9 +262,9 @@ body.panel-open #bar{z-index:1400}
  .currency-switch{position:absolute;top:0;right:0;min-height:46px;padding:3px;z-index:2}
  .cur-btn{min-width:40px;padding:8px 9px;min-height:40px;font-size:12px}
  .view-switch{flex:1 1 auto;min-height:46px;padding:3px}
- .view-btn{flex:1;padding:8px 10px;min-height:40px}
- .total-pill{min-height:46px;padding:8px 10px;gap:5px}
- .total-pill .tp-kicker{display:none}
+ .view-btn{flex:1;padding:8px 7px;min-height:40px;font-size:11.5px}
+ .total-pill{min-height:46px;padding:8px 10px;gap:0}
+ .total-pill .tp-kicker,.total-pill .tp-unit{display:none}
  .total-pill strong{font-size:16px}
  .leaflet-top.leaflet-left{top:auto;bottom:78px;left:8px}
  .leaflet-top.leaflet-right{top:calc(var(--bar-h,108px) + 10px);right:6px}
@@ -268,6 +299,7 @@ body.panel-open #bar{z-index:1400}
   <div class="pill view-switch" role="group" aria-label="Trip views">
     <button type="button" id="view-itin" class="view-btn" aria-pressed="false" aria-controls="panel">Itinerary</button>
     <button type="button" id="view-budget" class="view-btn" aria-pressed="false" aria-controls="panel">Budget</button>
+    <button type="button" id="view-about" class="view-btn" aria-pressed="false" aria-controls="panel">About ISS</button>
   </div>
   <button type="button" class="pill total-pill" id="total-pill" aria-label="Open budget breakdown"></button>
   <div class="pill currency-switch" role="group" aria-label="Display currency">
@@ -1654,8 +1686,125 @@ const TRIP={
    "author": "John Samuel",
    "license": "CC BY-SA 4.0",
    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Skyline%2C_Rotterdam.jpg"
+  },
+  {
+   "file": "iss-building.jpg",
+   "title": "Kortenaerkade 12, The Hague img05.jpg",
+   "author": "OSeveno",
+   "license": "CC BY-SA 3.0",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img05.jpg"
   }
- ]
+ ],
+ "iss": {
+  "name": "International Institute of Social Studies (ISS)",
+  "subtitle": "International graduate school of policy-oriented critical social science · Erasmus University Rotterdam · The Hague",
+  "photo": "img/iss-building.jpg",
+  "photoCaption": "ISS building, Kortenaerkade 12, The Hague",
+  "photoCreditFile": "iss-building.jpg",
+  "quickFacts": [
+   {
+    "label": "Founded",
+    "value": "1952"
+   },
+   {
+    "label": "Part of",
+    "value": "Erasmus University Rotterdam since 1 July 2009"
+   },
+   {
+    "label": "Location",
+    "value": "Kortenaerkade 12, The Hague — the City of Peace and Justice"
+   },
+   {
+    "label": "Alumni",
+    "value": "More than 11,000 in over 100 countries"
+   }
+  ],
+  "what": [
+   "The International Institute of Social Studies (ISS) is an international graduate school of policy-oriented critical social science. It brings together students and teachers from the Global South and the North in a European environment.",
+   "Established in 1952 by Dutch universities and the Netherlands Ministry of Education, ISS does research, teaching and public service in development studies and international cooperation. It is based in The Hague and has been a University Institute of Erasmus University Rotterdam (EUR) since 1 July 2009.",
+   "Students graduating from ISS receive diplomas and degrees that bear the names of both ISS and EUR, and ISS staff and students have access to EUR facilities and resources while staying in The Hague."
+  ],
+  "history": [
+   {
+    "year": "1952",
+    "text": "Founded as the International Institute of Social Studies by Dutch universities and the Netherlands Ministry of Education. The first cohort of 20 students — most from South and East Asia — began a two-year MA programme. Queen Juliana offered part of the royal Paleis Noordeinde to house the Institute and NUFFIC."
+   },
+   {
+    "year": "1954",
+    "text": "ISS became research-based as well as teaching-based; shorter Post-Graduate Diploma courses were introduced alongside the MA."
+   },
+   {
+    "year": "1977",
+    "text": "Moved to the former Hotel Wittebrug. The Institute widened its focus to NGOs, universities, trade unions and grassroots organisations, and its right to award PhDs was formally recognised in law."
+   },
+   {
+    "year": "1993",
+    "text": "Moved to its present home — the former headquarters of the Netherlands Post and Telecommunications (PTT) at Kortenaerkade 12, The Hague. A major reconstruction in 2016 added a new lobby and coffee lounge."
+   },
+   {
+    "year": "2009",
+    "text": "On 1 July ISS became a University Institute of Erasmus University Rotterdam, keeping its mission, location and relative autonomy while gaining access to EUR facilities, resources and research funding."
+   },
+   {
+    "year": "Today",
+    "text": "A diverse, inclusive and dynamic global institute with researchers and students from all over the world and alumni in over 100 countries."
+   }
+  ],
+  "curriculum": {
+   "intro": "Core curriculum of the MA in Development Studies (MADS), ISS's flagship one-year master's: 60 EC over 12 months — 40 EC of coursework plus a 20 EC thesis — organised in four 10-week blocks (eight weeks of classes, one week of exams and assignments, and one week of extracurricular activities).",
+   "block1": {
+    "title": "Block 1 · Three general courses",
+    "courses": [
+     {
+      "name": "Histories and Theories of Development",
+      "detail": "Foundational theories and debates that have shaped development thinking."
+     },
+     {
+      "name": "Grand Challenges and Societal Transformations",
+      "detail": "Contemporary global challenges: social justice, just transitions, conflict and peace, governance, public policy, environment and sustainability, gender, and human rights."
+     },
+     {
+      "name": "Doing Development Research",
+      "detail": "Research design and methods for studying development and social change."
+     }
+    ]
+   },
+   "blocks23": {
+    "title": "Blocks 2–3 · Electives & research methods",
+    "detail": "Students choose elective and research methodology courses and may follow one of five pathways: Development Economics, Environment, Politics & Governance, Social Innovation, or Social Justice. Electives include Policy Analysis, Design and Implementation; Feminist Perspectives on Gender and Development; Human Rights: From Promises to Tactics; Political Economy of Agriculture and Food; Monitoring and Evaluation; and more."
+   },
+   "thesis": {
+    "title": "Thesis · 20 EC",
+    "detail": "A theory-oriented thesis or a practice-oriented thesis with an assignment commissioned by a development organisation. The Thesis Market in Block 1 connects students with staff and topics."
+   },
+   "focus": "ISS study-tour focus: development economics, climate change and water governance — taught at ISS in The Hague, with study visits to institutions and businesses in Rotterdam and The Hague. Students receive an ISS Certificate of Attendance; the programme does not convert into academic credits."
+  },
+  "programmes": [
+   "MA in Development Studies — 12 months, 60 EC, English",
+   "Mundus Master in Public Policy — 2 years, English",
+   "PhD programme — 4 years",
+   "Minors, joint programmes and short or online courses"
+  ],
+  "tourNote": "On this trip, ISS classes run Tue 7 – Fri 10 September 2027 at Kortenaerkade 12, The Hague (about five days, 09:00–16:00). The academic focus is development economics, climate change and water governance, with visits to institutions and businesses in Rotterdam and The Hague.",
+  "sources": [
+   {
+    "label": "ISS — About ISS",
+    "url": "https://www.iss.nl/en/about-iss"
+   },
+   {
+    "label": "ISS — A brief history of ISS",
+    "url": "https://www.iss.nl/en/about-iss/history/brief-history-iss"
+   },
+   {
+    "label": "ISS — MA Development Studies: programme overview",
+    "url": "https://www.iss.nl/en/master/development-studies/programme-overview"
+   },
+   {
+    "label": "ISS — Teaching programmes",
+    "url": "https://www.iss.nl/en/education/iss-teaching-programmes"
+   }
+  ]
+ }
 };
 //==DATA-END==
 </script>
@@ -1909,6 +2058,25 @@ function renderBudget() {
   return `<div class="budget-hero"><div class="k">Total budget · per student</div><div class="budget-total">${money(b.totalVnd)}</div><p>Ten days, nine nights in The Hague: flights, accommodation, meals, transport, tickets, visa and insurance, plus fees and a reserve. Budgeted (estimate) — not prepaid. UEB-SITE fees for the group leader are covered separately.</p></div><div class="budget-mini"><div class="mini-card"><span>Programme costs</span><strong>${money(b.directVnd)}</strong></div><div class="mini-card"><span>Fees &amp; reserve</span><strong>${money(b.topUpVnd)}</strong></div></div><div class="section-title">Where the money goes</div>${cats}<div class="section-title">Day by day</div><table class="budget-day-table"><thead><tr><th>Day</th><th>Where</th><th>Total</th></tr></thead><tbody>${dayRows}</tbody><tfoot><tr class="total-row"><td colspan="2">Total per student</td><td>${money(b.totalVnd)}</td></tr></tfoot></table><p class="budget-note">Each day includes its pro-rata share of fees and reserve.</p><div class="excl"><h4>Not in the total</h4><ul>${exclusions}</ul></div><div class="section-title">Good to know</div><ul class="budget-notes">${notes}</ul><p class="budget-note"><b>FX:</b> 1 EUR = ${vndFmt(TRIP.fx.EUR)} · 1 USD = ${vndFmt(TRIP.fx.USD)} · ${esc(TRIP.fx.asOf)} (${esc(TRIP.fx.note)}). Train fares are NS second-class 'from' prices.</p><details class="credits"><summary>Photo credits (${TRIP.credits.length})</summary><ul>${credits}</ul></details>`;
 }
 
+function renderAbout() {
+  const s = TRIP.iss;
+  const cr = TRIP.credits.find((c) => c.file === s.photoCreditFile);
+  const credit = cr ? `Photo: <a href="${esc(cr.sourceUrl)}" target="_blank" rel="noopener">${esc(cr.author)}</a> · ${esc(cr.license)} · Wikimedia Commons` : "";
+  const facts = s.quickFacts.map((f) => `<div class="about-fact"><span>${esc(f.label)}</span><strong>${esc(f.value)}</strong></div>`).join("");
+  const what = s.what.map((p) => `<p>${esc(p)}</p>`).join("");
+  const history = s.history.map((h) => `<li><span class="yr">${esc(h.year)}</span><p>${esc(h.text)}</p></li>`).join("");
+  const courses = s.curriculum.block1.courses.map((c) => `<div class="course"><b>${esc(c.name)}</b><span>${esc(c.detail)}</span></div>`).join("");
+  const programmes = s.programmes.map((p) => `<li>${esc(p)}</li>`).join("");
+  const sources = s.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("");
+  return `<div class="about-hero"><img src="${esc(s.photo)}" alt="${esc(s.photoCaption)} — International Institute of Social Studies, The Hague" onerror="this.closest('.about-hero').remove()"><div class="cap"><b>${esc(s.name)}</b><span>${esc(s.photoCaption)}</span></div></div><p class="about-credit">${credit}</p><div class="about-facts">${facts}</div><div class="about-card"><span class="about-kicker">Erasmus University Rotterdam</span><h3>What is ISS?</h3>${what}</div><div class="about-card"><h3>History</h3><ul class="timeline">${history}</ul></div><div class="about-card"><h3>Core curriculum</h3><p>${esc(s.curriculum.intro)}</p><div class="about-sub">${esc(s.curriculum.block1.title)}</div>${courses}<div class="about-sub">${esc(s.curriculum.blocks23.title)}</div><p>${esc(s.curriculum.blocks23.detail)}</p><div class="about-sub">${esc(s.curriculum.thesis.title)}</div><p>${esc(s.curriculum.thesis.detail)}</p><div class="about-focus">${esc(s.curriculum.focus)}</div></div><div class="about-card"><h3>Programmes at ISS</h3><ul class="about-list">${programmes}</ul><div class="about-sub">ISS on this study tour</div><p>${esc(s.tourNote)}</p></div><div class="about-card"><h3>Sources</h3><div class="about-src">${sources}</div></div>`;
+}
+
+function renderPanelView(view) {
+  if (view === "itinerary") return renderItinerary();
+  if (view === "about") return renderAbout();
+  return renderBudget();
+}
+
 function wirePanel(body) {
   body.querySelectorAll(".day-btn").forEach((btn) => btn.addEventListener("click", (e) => {
     e.preventDefault(); e.stopPropagation();
@@ -1919,15 +2087,16 @@ function wirePanel(body) {
   }));
 }
 
+const VIEW_BUTTONS = { itinerary: "view-itin", budget: "view-budget", about: "view-about" };
+
 function panelHeading() {
-  return {
-    kicker: panelView === "itinerary" ? "6–15 Sep 2027 · 10 days" : "Per student · " + currency,
-    title: panelView === "itinerary" ? "Itinerary" : "Budget",
-  };
+  if (panelView === "itinerary") return { kicker: "6–15 Sep 2027 · 10 days", title: "Itinerary" };
+  if (panelView === "about") return { kicker: "Erasmus University Rotterdam", title: "About ISS" };
+  return { kicker: "Per student · " + currency, title: "Budget" };
 }
 
 function openPanel(view, opts = {}) {
-  if (view !== "itinerary" && view !== "budget") return;
+  if (!Object.prototype.hasOwnProperty.call(VIEW_BUTTONS, view)) return;
   const panel = document.getElementById("panel");
   const body = document.getElementById("panel-body");
   if (!panel || !body) return;
@@ -1935,13 +2104,12 @@ function openPanel(view, opts = {}) {
   const h = panelHeading();
   document.getElementById("panel-kicker").textContent = h.kicker;
   document.getElementById("panel-title").textContent = h.title;
-  body.innerHTML = view === "itinerary" ? renderItinerary() : renderBudget();
+  body.innerHTML = renderPanelView(view);
   wirePanel(body);
   panel.classList.add("open");
   panel.setAttribute("aria-hidden", "false");
   document.body.classList.add("panel-open");
-  document.getElementById("view-itin").setAttribute("aria-pressed", String(view === "itinerary"));
-  document.getElementById("view-budget").setAttribute("aria-pressed", String(view === "budget"));
+  for (const [v, id] of Object.entries(VIEW_BUTTONS)) document.getElementById(id).setAttribute("aria-pressed", String(view === v));
   body.scrollTop = 0;
   if (opts.scrollDay) {
     const card = body.querySelector(`.day-card[data-day="${opts.scrollDay}"]`);
@@ -1962,9 +2130,8 @@ function closePanel(opts = {}) {
   panel.classList.remove("open");
   panel.setAttribute("aria-hidden", "true");
   document.body.classList.remove("panel-open");
-  document.getElementById("view-itin").setAttribute("aria-pressed", "false");
-  document.getElementById("view-budget").setAttribute("aria-pressed", "false");
-  const focusId = panelView === "budget" ? "view-budget" : "view-itin";
+  for (const id of Object.values(VIEW_BUTTONS)) document.getElementById(id).setAttribute("aria-pressed", "false");
+  const focusId = VIEW_BUTTONS[panelView] || "view-itin";
   panelView = null;
   if (opts.restoreFocus !== false) document.getElementById(focusId)?.focus({ preventScroll: true });
 }
@@ -1982,7 +2149,7 @@ function refreshOpenViews() {
     const h = panelHeading();
     document.getElementById("panel-kicker").textContent = h.kicker;
     document.getElementById("panel-title").textContent = h.title;
-    body.innerHTML = panelView === "itinerary" ? renderItinerary() : renderBudget();
+    body.innerHTML = renderPanelView(panelView);
     wirePanel(body);
     body.scrollTop = scroll;
   }
@@ -2007,12 +2174,14 @@ function initPanels() {
   const panel = document.getElementById("panel");
   const itin = document.getElementById("view-itin");
   const budget = document.getElementById("view-budget");
+  const about = document.getElementById("view-about");
   const toggle = (view) => {
     if (panelView === view && panel.classList.contains("open")) closePanel();
     else openPanel(view);
   };
   itin.addEventListener("click", () => toggle("itinerary"));
   budget.addEventListener("click", () => toggle("budget"));
+  about.addEventListener("click", () => toggle("about"));
   document.getElementById("total-pill").addEventListener("click", () => {
     if (panelView === "budget" && panel.classList.contains("open")) return;
     openPanel("budget");

@@ -48,3 +48,4 @@ link. Licence texts: CC BY / CC BY-SA (creativecommons.org/licenses), CC0
 | `rotterdam-8.jpg` | Oude Haven (Rotterdam) - 2025.jpg | Thomas Dahlstrøm Nielsen | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Oude_Haven_(Rotterdam)_-_2025.jpg |
 | `rotterdam-9.jpg` | Rotterdam Centraal station (DSC 3247).jpg | Trougnouf (Benoit Brummer) | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Rotterdam_Centraal_station_(DSC_3247).jpg |
 | `rotterdam-10.jpg` | Skyline, Rotterdam.jpg | John Samuel | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Skyline%2C_Rotterdam.jpg |
+| `iss-building.jpg` | Kortenaerkade 12, The Hague img05.jpg | OSeveno | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Kortenaerkade_12,_The_Hague_img05.jpg |

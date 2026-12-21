@@ -279,7 +279,7 @@ async function testPanels(b) {
   const dayTotals = await b.evalJs("[...document.querySelectorAll('#panel-body .budget-day-table tbody tr.day-total-row td:last-child')].map(e => Number(e.textContent.replace(/[^0-9]/g, '')))");
   assert(dayTotals.length === 10 && dayTotals.reduce((a, n) => a + n, 0) === 76956808, `budget: 10 day rows sum to 76,956,808 ₫ (got ${dayTotals.length} rows, sum ${dayTotals.reduce((a, n) => a + n, 0)})`);
   assert((await b.evalJs("document.querySelector('#panel-body .budget-day-table tbody tr.day-total-row .opt-tag')?.textContent")) === "optional", "budget: day table marks optional days in green");
-  assert((await b.evalJs("document.querySelector('#panel-body .credits')?.querySelectorAll('li').length")) === 41, "budget: credits list has all 41 photos");
+  assert((await b.evalJs("document.querySelector('#panel-body .credits')?.querySelectorAll('li').length")) === 42, "budget: credits list has all 42 photos");
   // Currency switch while the budget panel is open
   await b.click("#cur-usd");
   assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '$2,926'", 3000), "currency switch: open budget hero converts to $2,926");
@@ -291,6 +291,34 @@ async function testPanels(b) {
   await b.click("#cur-vnd");
   assert(await b.waitFor("document.querySelector('#panel-body .budget-total')?.textContent === '76,956,808 ₫'", 3000), "currency switch: open budget returns to VND");
   assert((await b.evalJs("document.getElementById('panel-kicker')?.textContent")) === "Per student · VND", "currency switch: budget kicker shows VND");
+
+  // About ISS panel
+  assert(await b.click("#view-about"), "about: About ISS button exists next to Budget");
+  assert((await b.evalJs("document.getElementById('view-about')?.textContent")) === "About ISS", "about: button label reads About ISS");
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open') && document.getElementById('panel-title').textContent === 'About ISS'", 3000), "about: panel switches to About ISS");
+  assert((await b.evalJs("document.getElementById('view-about').getAttribute('aria-pressed')")) === "true" && (await b.evalJs("document.getElementById('view-budget').getAttribute('aria-pressed')")) === "false", "about: About ISS button is active in the same floating panel");
+  assert((await b.evalJs("document.getElementById('panel-kicker')?.textContent")) === "Erasmus University Rotterdam", "about: panel kicker names Erasmus University Rotterdam");
+  const aboutText = await b.evalJs("document.getElementById('panel-body').textContent");
+  assert(aboutText.includes("International Institute of Social Studies") && aboutText.includes("What is ISS?"), "about: explains what ISS is");
+  for (const needle of ["1952", "1977", "1993", "2009", "Paleis Noordeinde", "Erasmus University Rotterdam", "Kortenaerkade 12"]) {
+    assert(aboutText.includes(needle), `about: history mentions ${needle}`);
+  }
+  for (const needle of ["Histories and Theories of Development", "Grand Challenges and Societal Transformations", "Doing Development Research", "Development Economics", "Social Justice", "20 EC", "Thesis"]) {
+    assert(aboutText.includes(needle), `about: core curriculum mentions ${needle}`);
+  }
+  assert(aboutText.includes("programme does not convert into academic credits") && aboutText.includes("climate change and water governance"), "about: study-tour focus and Certificate of Attendance note are present");
+  const aboutPhoto = await b.waitFor("(() => { const i = document.querySelector('.about-hero img'); return i && i.complete && i.naturalWidth > 0 && i.getAttribute('src') === 'img/iss-building.jpg'; })()", 8000);
+  assert(aboutPhoto, "about: campus picture loads from local iss-building.jpg");
+  const aboutCredit = await b.evalJs("document.querySelector('.about-credit')?.textContent || ''");
+  assert(aboutCredit.includes("OSeveno") && aboutCredit.includes("CC BY-SA 3.0"), "about: campus picture credit is shown");
+  const srcLinks = await b.evalJs("[...document.querySelectorAll('#panel-body .about-src a')].map(a => a.href).join(' ')");
+  assert(srcLinks.includes("iss.nl/en/about-iss") && srcLinks.includes("programme-overview"), "about: official ISS source links are present");
+  await b.click("#cur-usd");
+  assert(await b.waitFor("document.getElementById('panel-title').textContent === 'About ISS' && !!document.querySelector('#panel-body .about-hero img') && (document.getElementById('total-pill')?.textContent || '').includes('$2,926')", 3000), "about: currency toggle keeps the About ISS panel intact");
+  await b.click("#cur-vnd");
+  assert(await b.waitFor("(document.getElementById('total-pill')?.textContent || '').includes('76,956,808')", 3000), "about: currency returns to VND");
+  await b.click("#view-about");
+  assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "about: clicking About ISS again closes the floating window");
 
   // Itinerary again, Show on map on Day 8
   await b.click("#view-itin");
@@ -371,10 +399,11 @@ async function testMobile(b) {
 
   const tap = await b.evalJs(`JSON.stringify((() => {
     const r = s => { const el = document.querySelector(s); if (!el) return null; const b = el.getBoundingClientRect(); return {w:b.width,h:b.height}; };
-    return {view:r('#view-itin'), total:r('#total-pill'), close:r('#panel-close'), legend:r('#legend-box .legend-toggle'), cur:r('#cur-usd')};
+    return {view:r('#view-itin'), about:r('#view-about'), total:r('#total-pill'), close:r('#panel-close'), legend:r('#legend-box .legend-toggle'), cur:r('#cur-usd')};
   })())`);
   const tr = JSON.parse(tap);
   assert(tr.view && tr.view.h >= 40, `mobile: Itinerary button is at least 40px tall (got ${tr.view?.h})`);
+  assert(tr.about && tr.about.h >= 40 && tr.about.w >= 40, `mobile: About ISS button is a usable tap target (got ${tr.about?.w}x${tr.about?.h})`);
   assert(tr.total && tr.total.h >= 40, `mobile: budget pill is at least 40px tall (got ${tr.total?.h})`);
   assert(tr.close && tr.close.w >= 40 && tr.close.h >= 40, `mobile: panel close button is at least 40px square (got ${tr.close?.w}x${tr.close?.h})`);
   assert(tr.legend && tr.legend.h >= 36, `mobile: legend toggle is tappable (got ${tr.legend?.h}px tall)`);
@@ -411,6 +440,19 @@ async function testMobile(b) {
   assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "mobile: close button dismisses the bottom sheet");
   await b.sleep(400);
 
+  // About ISS bottom sheet on a phone
+  assert(await b.click("#view-about"), "mobile: About ISS button opens the panel");
+  assert(await b.waitFor("document.getElementById('panel').classList.contains('open') && document.getElementById('panel-title').textContent === 'About ISS'", 3000), "mobile: About ISS opens in the bottom sheet");
+  await b.sleep(450);
+  assert((await b.evalJs("document.querySelectorAll('#panel-body .about-card').length")) >= 5, "mobile: About ISS content cards render");
+  assert(await b.waitFor("(() => { const i = document.querySelector('#panel-body .about-hero img'); return i && i.complete && i.naturalWidth > 0; })()", 8000), "mobile: About ISS campus picture loads");
+  assert((await b.evalJs("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")) <= 390, "mobile: no horizontal overflow with About ISS open");
+  const aboutSheet = JSON.parse(await b.evalJs("JSON.stringify((() => { const r = document.getElementById('panel').getBoundingClientRect(); return {left:r.left,right:r.right,bottom:r.bottom}; })())"));
+  assert(aboutSheet.left >= 0 && aboutSheet.right <= 390 && 844 - aboutSheet.bottom <= 10, "mobile: About ISS bottom sheet sits inside the viewport");
+  await b.click("#panel-close");
+  assert(await b.waitFor("!document.getElementById('panel').classList.contains('open')", 3000), "mobile: close button dismisses the About ISS sheet");
+  await b.sleep(400);
+
   // Leiden popup & carousel on a phone
   assert(await openMarker(b, ".mk-leiden", "leiden"), "mobile: Leiden marker opens its card");
   await b.sleep(700);
@@ -438,6 +480,7 @@ async function testTablet(b) {
   assert(await hit("#view-budget"), "tablet 768: Budget button stays clickable while Itinerary is open");
   assert(await hit("#total-pill"), "tablet 768: budget pill stays clickable while Itinerary is open");
   assert(await hit("#view-itin"), "tablet 768: Itinerary button stays clickable while open");
+  assert(await hit("#view-about"), "tablet 768: About ISS button stays clickable while Itinerary is open");
   await b.click("#view-budget");
   assert(await b.waitFor("document.getElementById('panel-title').textContent === 'Budget'", 3000), "tablet 768: Budget can be opened from the bar");
   await b.sleep(350);

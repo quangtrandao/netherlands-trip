@@ -259,6 +259,45 @@ const dayTotalSum = dayTotals.reduce((a, n) => a + n, 0);
 if (dayTotalSum !== budget.totalVnd) fail(`pro-rata day totals ${dayTotalSum} must equal total ${budget.totalVnd}`);
 if (dayTotals.some((n) => n <= 0)) fail("every day total must be positive");
 
+// --- ISS "About ISS" documentation ---
+const iss = isObj(TRIP.iss) ? TRIP.iss : null;
+if (!iss) fail("TRIP.iss documentation object is missing");
+else {
+  for (const key of ["name", "subtitle", "photo", "photoCaption", "photoCreditFile", "quickFacts", "what", "history", "curriculum", "programmes", "tourNote", "sources"]) {
+    if (!(key in iss)) fail(`TRIP.iss.${key}: missing`);
+  }
+  if (!isStr(iss.name) || !/International Institute of Social Studies/.test(iss.name)) fail("TRIP.iss.name must name the International Institute of Social Studies");
+  if (!isStr(iss.subtitle) || !/Erasmus University Rotterdam/.test(iss.subtitle)) fail("TRIP.iss.subtitle must mention Erasmus University Rotterdam");
+  const issPhoto = String(iss.photo || "").replace(/^img\//, "");
+  if (!imgFiles.includes(issPhoto)) fail(`TRIP.iss.photo must resolve to a local JPEG in src/img (got ${iss.photo})`);
+  if (!creditsByFile.has(iss.photoCreditFile)) fail("TRIP.iss.photoCreditFile must match a TRIP.credits entry");
+  if (!Array.isArray(iss.quickFacts) || iss.quickFacts.length < 3) fail("TRIP.iss.quickFacts must list at least 3 facts");
+  for (const [i, f] of (iss.quickFacts || []).entries()) if (!isStr(f?.label) || !isStr(f?.value)) fail(`TRIP.iss.quickFacts[${i}] needs label and value`);
+  if (!Array.isArray(iss.what) || iss.what.length < 2 || !iss.what.every(isStr)) fail("TRIP.iss.what needs 2+ paragraphs");
+  if (!Array.isArray(iss.history) || iss.history.length < 4) fail("TRIP.iss.history must list at least 4 milestones");
+  for (const [i, h] of (iss.history || []).entries()) if (!isStr(h?.year) || !isStr(h?.text)) fail(`TRIP.iss.history[${i}] needs year and text`);
+  const histText = JSON.stringify(iss.history || []);
+  for (const needle of ["1952", "1977", "1993", "2009"]) if (!histText.includes(needle)) fail(`TRIP.iss.history must mention ${needle}`);
+  const cur = iss.curriculum || {};
+  if (!isStr(cur.intro) || !isStr(cur.focus)) fail("TRIP.iss.curriculum needs intro and focus");
+  const b1 = cur.block1 || {};
+  const courses = Array.isArray(b1.courses) ? b1.courses : [];
+  if (courses.length !== 3) fail(`TRIP.iss.curriculum.block1.courses must list the 3 general courses (got ${courses.length})`);
+  for (const [i, c] of courses.entries()) if (!isStr(c?.name) || !isStr(c?.detail)) fail(`TRIP.iss.curriculum.block1.courses[${i}] needs name and detail`);
+  const courseNames = courses.map((c) => c.name).join(" | ");
+  for (const name of ["Histories and Theories of Development", "Grand Challenges and Societal Transformations", "Doing Development Research"]) {
+    if (!courseNames.includes(name)) fail(`TRIP.iss.curriculum.block1.courses is missing "${name}"`);
+  }
+  if (!isStr(cur.blocks23?.title) || !isStr(cur.blocks23?.detail) || !/Development Economics/.test(cur.blocks23.detail) || !/Social Justice/.test(cur.blocks23.detail)) fail("TRIP.iss.curriculum.blocks23 must describe electives and pathways");
+  if (!isStr(cur.thesis?.title) || !isStr(cur.thesis?.detail) || !/20 EC/.test(cur.thesis.title)) fail("TRIP.iss.curriculum.thesis must describe the 20 EC thesis");
+  if (!Array.isArray(iss.programmes) || iss.programmes.length < 2) fail("TRIP.iss.programmes must be a non-empty list");
+  if (!isStr(iss.tourNote)) fail("TRIP.iss.tourNote must be a non-empty string");
+  if (!Array.isArray(iss.sources) || iss.sources.length < 2) fail("TRIP.iss.sources must list at least 2 official links");
+  for (const [i, s] of (iss.sources || []).entries()) {
+    if (!isStr(s?.label) || !isStr(s?.url) || !/^https:\/\/(www\.)?iss\.nl\//.test(s.url)) fail(`TRIP.iss.sources[${i}] needs a label and an official iss.nl URL`);
+  }
+}
+
 // Renderer and prose must not freeze derived amounts or bring back the old USD/layer UI.
 const outsideData = html.replace(marker[0], "");
 if (/\b(usd|money)\(\s*\d/.test(outsideData)) fail("renderer must not call money() with a numeric literal; derive amounts from TRIP");
@@ -278,6 +317,7 @@ for (const [di, d] of days.entries()) {
 }
 if (!/currency-switch/.test(outsideData) || !/setCurrency/.test(outsideData)) fail("renderer must include the VND/USD currency switch");
 if (!/day-card\$\{optional \? " optional" : ""\}/.test(outsideData) && !/optional/.test(outsideData)) fail("renderer must style optional days/options in green");
+if (!/id="view-about"/.test(outsideData) || !/renderAbout/.test(outsideData)) fail("renderer must include the About ISS view and panel");
 
 if (problems.length) {
   console.error(`FAIL ${problems.length} problem(s):`);
